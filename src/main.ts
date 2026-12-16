@@ -1,3 +1,5 @@
+import { gameAudio } from "./audio";
+import { Soundtrack } from "./soundtrack";
 import { wordReward } from "./word";
 import { isWall, seeded } from "./course";
 import { record } from "./record";
@@ -10,7 +12,9 @@ const view = createScene(canvas);
 const word = document.querySelector<HTMLElement>("#word b")!;
 const points = document.querySelector("#points")!;
 const perf = document.querySelector("#perf")!;
-const button = document.querySelector("button")!;
+const button = document.querySelector<HTMLButtonElement>("section button")!;
+const audio = gameAudio();
+let soundtrack = new Soundtrack(audio.play);
 const meters = document.querySelector("#meters")!;
 const message = document.querySelector("#message")!;
 const title = document.querySelector("h2")!;
@@ -71,7 +75,13 @@ function update() {
 }
 function toggle() {
   start = undefined;
-  if (run.phase === "caught") run = newRun();
+  const fresh = run.phase === "ready" || run.phase === "caught";
+  if (run.phase === "caught") {
+    run = newRun();
+    soundtrack = new Soundtrack(audio.play);
+  }
+  if (run.phase === "running") audio.pause();
+  else audio.start(fresh);
   run.phase = run.phase === "running" ? "paused" : "running";
   update();
 }
@@ -87,6 +97,12 @@ const keys: Record<string, Action> = {
   Space: "jump",
 };
 window.addEventListener("keydown", (e) => {
+  if (
+    e.target instanceof HTMLElement &&
+    e.target.closest("#audio") &&
+    (e.code === "Enter" || e.code === "Space")
+  )
+    return;
   if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
   if (
     e.code === "Escape" ||
@@ -139,7 +155,11 @@ function frame(now: number) {
     run.tick();
     acc -= step;
   }
-  if (document.body.dataset.phase !== run.phase) update();
+  if (document.body.dataset.phase !== run.phase) {
+    if (run.phase === "caught") audio.caught();
+    update();
+  }
+  soundtrack.update(run);
   view.actors(run, now);
   view.mud(run);
   view.updateWater(run);

@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import cues from "../src/cues.json" with { type: "json" };
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   channel: "chrome",
@@ -17,6 +18,23 @@ try {
     // Control frame delivery only. The built game's input, simulation and
     // renderer run unchanged, independent of host GPU speed.
     await page.addInitScript(() => {
+      const play = AudioBufferSourceNode.prototype.start;
+      window.sounds = [];
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        window.ctx = this.context;
+        window.sounds.push(this.loop ? "music" : args[1]);
+        if (this.loop) {
+          window.loop = this;
+          const analyser = this.context.createAnalyser();
+          this.connect(analyser);
+          window.level = () => {
+            const data = new Float32Array(analyser.fftSize);
+            analyser.getFloatTimeDomainData(data);
+            return data.some((x) => Math.abs(x) > 0.01);
+          };
+        }
+        return play.apply(this, args);
+      };
       let now = 1000;
       // Use the same time origin for game startup and synthetic frame delivery.
       // A slow network can otherwise put the first frame before the initial sample.
@@ -55,7 +73,7 @@ try {
     await advance(0);
     assert.equal(await phase(), "ready");
     const click = () =>
-      mobile ? page.tap("button") : page.keyboard.press("Enter");
+      mobile ? page.tap("section button") : page.keyboard.press("Enter");
     const cdp = await page.context().newCDPSession(page);
     async function move(direction) {
       if (!mobile) return page.keyboard.press("Arrow" + direction);
@@ -78,7 +96,26 @@ try {
         path:
           "/tmp/stage2-" + name + (mobile ? "-mobile" : "-desktop") + ".png",
       });
+    const tap = (id) => (mobile ? page.tap(id) : page.click(id));
+    const waitAudio = (fn) =>
+      page.waitForFunction(fn, null, { polling: 50, timeout: 15000 });
+    const heard = async (name) =>
+      assert.ok(
+        await page.evaluate(
+          (offset) => window.sounds.includes(offset),
+          cues[name][0],
+        ),
+        name,
+      );
+    assert.deepEqual(await page.evaluate(() => window.sounds), []);
     await click();
+    await waitAudio(
+      () =>
+        window.ctx?.state === "running" &&
+        window.level?.() &&
+        window.sounds.length >= 2,
+    );
+    await heard("start");
     await advance(550);
     await screenshot("patch");
     assert.equal(await page.locator("#word .next").count(), 1);
@@ -86,6 +123,18 @@ try {
     await move("Down");
     await advance(250);
     await screenshot("slide");
+    await heard("mud");
+    await heard("slide");
+    await click();
+    await waitAudio(() => window.ctx.state === "suspended");
+    await click();
+    await waitAudio(() => window.ctx.state === "running");
+    assert.equal(
+      await page.evaluate(
+        () => window.sounds.filter((x) => x === "music").length,
+      ),
+      1,
+    );
     assert.equal(await charges(), "1");
     await advance(900);
     await move("Up");
@@ -102,6 +151,8 @@ try {
     assert.equal(await charges(), "3");
     await advance(350);
     await screenshot("shield");
+    for (const cue of ["shield", "jump", "land", "letter", "turn"])
+      await heard(cue);
     await move("Left");
     await advance(1200);
     assert.match(await page.textContent("#message"), /Щит поглинув/);
@@ -247,6 +298,29 @@ try {
     assert.doesNotMatch(await page.textContent("#message"), /Славік/);
     assert.match(await score(), /5084/);
     assert.deepEqual(errors, []);
+    await waitAudio(() => window.level?.());
+    await tap("#music");
+    await tap("#effects");
+    assert.equal(await phase(), "running");
+    await page.reload();
+    await advance(0);
+    for (const id of ["#music", "#effects"])
+      assert.equal(await page.getAttribute(id, "aria-pressed"), "false");
+    await click();
+    await advance(500);
+    assert.deepEqual(await page.evaluate(() => window.sounds), []);
+    await tap("#effects");
+    await waitAudio(() => window.sounds.length > 0);
+    assert.equal(
+      await page.evaluate(() => window.sounds.includes("music")),
+      false,
+    );
+    await tap("#music");
+    await waitAudio(() => window.level?.());
+    assert.deepEqual(errors, []);
+    console.log(
+      "Audio decoding, loop, effects, pause, independent mutes and reload passed",
+    );
     await page.close();
   }
 } finally {

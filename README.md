@@ -55,3 +55,7 @@ Slide under blue panels with Down or a downward swipe. Watch for forks where you
 Follow ground pickups from 13 m or steer through seven groups of three during a 98 m bone flight. The red cross in front of a fist marks a blocked lane. One arrow suggests one switch and two arrows suggest crossing both lanes. Jumping cannot clear the fist.
 
 Collect turquoise letters in order for 1,000 extra points. Each run uses the UTC daily word and starts with empty tiles. A missed letter returns. See the [effects and rewards handoff](docs/handoffs/12-effects-and-rewards.md).
+
+## Sound
+
+Start a run to hear [Park Dash](public/audio/park-dash.mp3), an original 128 BPM loop. Use the note and speaker buttons to toggle music and effects independently. The browser remembers both settings. See [the audio handoff](docs/handoffs/13-sound.md) for asset generation and verification.

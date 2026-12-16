@@ -66,6 +66,25 @@
       <small>← → смуга　 ↑ стрибок　 ↓ ковзання</small>
       <small class="touch">Свайпни вбік, угору або вниз</small>
     </section>
+    <div id="audio">
+      <button id="music" type="button" aria-label="Музика" title="Музика">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 17V6L20 3V14M9 9L20 6" />
+          <ellipse cx="6" cy="17" rx="3" ry="2.5" />
+          <ellipse cx="17" cy="14" rx="3" ry="2.5" />
+        </svg>
+      </button>
+      <button
+        id="effects"
+        type="button"
+        aria-label="Звукові ефекти"
+        title="Звукові ефекти"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18" />
+        </svg>
+      </button>
+    </div>
     <output id="perf"></output>
     <script type="module" src="/src/main.ts"></script>
   </body>

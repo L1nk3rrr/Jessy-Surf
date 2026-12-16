@@ -114,7 +114,7 @@ small {
 [data-phase="running"] section > :not(button) {
   display: none;
 }
-[data-phase="running"] button {
+[data-phase="running"] section button {
   position: fixed;
   right: clamp(16px, 3vw, 34px);
   top: calc(clamp(16px, 3vw, 34px) + 56px);
@@ -244,13 +244,13 @@ body:not([data-phase="running"]) #charge {
     animation-play-state: paused;
   }
 }
-body:not([data-phase="running"]) button {
+body:not([data-phase="running"]) section button {
   background: #ffbc46;
   color: #183e36;
   box-shadow: 0 4px #c36924;
   font-size: 21px;
 }
-body:not([data-phase="running"]) button:hover {
+body:not([data-phase="running"]) section button:hover {
   background: #ffcf65;
 }
 section {
@@ -357,4 +357,62 @@ body:not([data-phase="running"]) #word {
   margin: 0;
   font: 700 12px system-ui;
   color: #fff9dd;
+}
+#audio {
+  display: flex;
+  gap: 6px;
+  position: fixed;
+  top: calc(clamp(16px, 3vw, 34px) + 56px);
+  right: clamp(16px, 3vw, 34px);
+}
+[data-phase="running"] #audio {
+  right: calc(clamp(16px, 3vw, 34px) + 54px);
+}
+#audio button {
+  width: 44px;
+  height: 44px;
+  margin: 2px 0;
+  position: relative;
+  padding: 10px;
+  background: #124b41ed;
+}
+#audio button:hover {
+  background: #216450;
+}
+#audio svg {
+  width: 24px;
+  transform: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#audio [aria-pressed="false"] {
+  background: #354543e0;
+  color: #d9e3dd;
+}
+#audio [aria-pressed="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 21px 7px;
+  height: 2px;
+  background: #ffca76;
+  transform: rotate(-45deg);
+  box-shadow: 0 1px 2px #143f38;
+}
+@media (max-width: 350px) {
+  #audio {
+    gap: 2px;
+  }
+  #audio button {
+    width: 37px;
+    padding: 7px;
+  }
+}
+@media (max-width: 849px) and (min-height: 561px) {
+  body:not([data-phase="running"]) #audio {
+    top: auto;
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
 }
