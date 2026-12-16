@@ -174,7 +174,7 @@ test("only sliding on a patch counts, at most once per lap", () => {
   s.act("slide");
   advance(s, 0.4);
   assert.equal(s.mudSlides, 0);
-  const t = start();
+  const t = new Run(() => 0.35); t.phase = "running";
   advance(t, 1);
   t.act("slide");
   advance(t, 0.4);
@@ -247,4 +247,21 @@ test("slide stays grounded, holds a low pose and releases",()=>{
  advance(r,.4)
  assert.equal(r.slideDepth,0)
  assert.ok(r.distance>5)
+})
+test('a bone in every lane lifts Jessie over the full-width pile and lands safely',()=>{
+ for(const lane of [-1,0,1]){
+  const r=start()
+  r.distance=154;r.x=r.lane=lane
+  advance(r,.3)
+  assert.ok(r.flying)
+  r.act(lane===1?"left":"right")
+  r.act("slide")
+  advance(r,1.4)
+  assert.ok(r.y>2.65)
+  assert.notEqual(r.x,lane)
+  assert.equal(r.danger,0)
+  advance(r,1.9)
+  assert.equal(r.y,0)
+  assert.equal(r.flying,false)
+ }
 })

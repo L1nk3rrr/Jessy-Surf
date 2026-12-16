@@ -1,4 +1,4 @@
-import { seeded } from "./course";
+import { isWall, seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
 import { Run, step, type Action } from "./game";
@@ -130,8 +130,8 @@ function frame(now: number) {
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
-  view.draw(run.distance, run.x, run.rows);
-  const info = run.shieldBreak
+  view.draw(run.distance, run.x, run.rows,run.flying?run.y:0);
+  const info = run.flying?"Політ • ← →":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
     ? "Щит поглинув удар!"
     : run.splash && run.shielded
       ? "Брудна Джессі!"

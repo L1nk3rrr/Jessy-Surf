@@ -1,7 +1,7 @@
 import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
-import { bounds, createCourse, laneWidth, type Row } from "./course";
+import { isWall,approachBone,bounds, createCourse, laneWidth, type Row } from "./course";
 import * as T from "three";
 
 export function createScene(canvas: HTMLCanvasElement) {
@@ -56,10 +56,38 @@ export function createScene(canvas: HTMLCanvasElement) {
     vertexColors: true,
     flatShading: true,
   });
+  const ivory=new T.MeshStandardMaterial({color:0xfff8d7,emissive:0x754515})
+  const bone=new T.Group()
+  const shaft=new T.Mesh(new T.CylinderGeometry(.104,.104,.85,12),ivory)
+  shaft.rotation.z=Math.PI/2;bone.add(shaft)
+  for(const x of [-.42,.42]) for(const y of [-.1,.1]){
+    const tip=new T.Mesh(new T.SphereGeometry(.154,10,8),ivory)
+    tip.position.set(x,y,0);bone.add(tip)
+  }
+  const glow=new T.Mesh(new T.TorusGeometry(.74,.04,6,36),new T.MeshBasicMaterial({color:0xffda49}))
+  bone.add(glow)
+  const gates = createCourse().map(()=>{
+    const gate=new T.Group()
+    for(const lane of [-1,0,1]){
+      const b=bone.clone()
+      b.position.set(lane*laneWidth,1.05,0)
+      b.rotation.z=.38
+      gate.add(b)
+    }
+    scene.add(gate);return gate
+  })
   const templates = createCourse().map((row) => {
     const group = new T.Group();
     for (const { lane, kind } of row.items) {
       const size = bounds[kind];
+      if(kind==="wall"){
+        if(lane===0)for(let k=0;k<4;k++){
+          const log=new T.Mesh(wood,[bark,ends,ends])
+          log.scale.set(7.5,.69,.78);log.position.y=.35+k*.65
+          log.castShadow=log.receiveShadow=true;group.add(log)
+        }
+        continue
+      }
       const shape =
         kind === "log"
           ? new T.Mesh(wood, [bark, ends, ends])
@@ -107,18 +135,21 @@ export function createScene(canvas: HTMLCanvasElement) {
     },
     actors: actors(scene),
     mud: mudEffects(scene),
-    draw(distance: number, lane: number, rows: Row[]) {
+    draw(distance: number, lane: number, rows: Row[],lift:number) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
           group = obstacles[i][row.pattern];
         obstacles[i][previous[i]].visible = false;
         previous[i] = row.pattern;
         const z = distance - row.at;
+        gates[i].visible=isWall(row)&&!row.skipped&&!row.launched&&z>-70&&z<0
+        gates[i].position.set(0,.1*Math.sin(distance*.72),z+approachBone)
         group.visible = !row.skipped && z > -65 && z < 5;
         group.position.z = z;
         // Tip struck obstacles out of the way so the chase remains visible.
         group.scale.y = row.hit ? 0.12 : 1;
       }
+      camera.position.y=5.2+lift*.83;
       camera.position.x = lane * Math.max(0, 1 - camera.aspect) * 1.4;
       landscape.draw(distance);
       renderer.render(scene, camera);

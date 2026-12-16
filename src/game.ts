@@ -1,7 +1,7 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
-  createPatches,
+  approachBone,descent,altitude,isWall,createPatches,
   createCourse,
   Trail,
   metres,
@@ -40,6 +40,8 @@ export class Run {
   anyaLane = 0;
   rows = createCourse();
   patches = createPatches();
+  launchHeight=0;flightEnd=0
+  get flying(){ return this.flightEnd>this.distance }
   charges = 0;
   mudSlides = 0;
   splash = 0;
@@ -87,6 +89,7 @@ export class Run {
     if (this.phase !== "running" || this.carry) return;
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
+    if(this.flying)return
     if (action === "jump" && !this.y && !this.velocity && !this.sliding)
       this.velocity = 9;
     if (action === "slide") {
@@ -115,9 +118,15 @@ export class Run {
       return;
     }
     if (this.sliding) this.sliding--;
+    if(this.flightEnd){
+      const remaining=this.flightEnd-this.distance
+      const t=Math.max(0,Math.min(1,remaining/7,(approachBone+descent-remaining)/7))
+      const start=remaining>descent?this.launchHeight:0;this.y=start+(altitude-start)*t*t*(3-2*t)
+      if(!this.flying)this.flightEnd=0
+    }else{
     this.velocity -= 24 * step;
     this.y = Math.max(0, this.y + this.velocity * step);
-    if (!this.y) this.velocity = 0;
+    if (!this.y) this.velocity = 0;}
 
     if (!--this.wait) {
       if (Math.abs(this.x - this.anyaLane) < 0.45) {
@@ -168,13 +177,19 @@ export class Run {
       if (row.at < this.distance - 8) {
         this.trail.next(row, this.random);
         const patch = this.patches.find((p) => p.at < this.distance - 8);
-        if (patch) {
+        if (patch && !isWall(row)) {
           patch.at = row.at - 20;
           patch.lane = (Math.floor(this.random() * 3) - 1) as -1 | 0 | 1;
           patch.used = patch.skipped = false;
         }
       }
-      if (this.reserved(row.at)) row.skipped = true;
+      if(this.reserved(row.at)||isWall(row)&&(this.reserved(row.at-approachBone)||this.reserved(row.at+descent)))row.skipped=true
+      const toWall=row.at-this.distance
+      if(isWall(row)&&!row.skipped&&!row.launched&&!this.carry&&toWall<=approachBone&&toWall>approachBone-1){
+        this.launchHeight=this.y;row.launched=true
+        this.flightEnd=row.at+descent
+        this.sliding=this.velocity=0
+      }
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
         continue;
       if (!touches(row, this.distance, this.x, this.y)) continue;

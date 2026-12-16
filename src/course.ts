@@ -3,6 +3,7 @@ export const speed = 10;
 
 // Gameplay sizes in metres. Rendering can change independently of these bounds.
 export const bounds = {
+  wall:{width:2.4,height:2.65,depth:1.2},
   log: { width: 1.94, height: 0.64, depth: 0.64 },
   low: { width: 1.84, height: 0.86, depth: 1.12 },
   tall: { width: 1.98, height: 2.35, depth: 1.32 },
@@ -14,6 +15,7 @@ function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
     items: items.map(([lane, kind]) => ({ lane, kind })),
+    launched:false,
     pattern: 0,
     hit: false,
     skipped: false,
@@ -27,7 +29,7 @@ export function createCourse() {
     row(88, [0, "tall"]),
     row(115, [-1, "tall"], [0, "log"]),
     row(143, [0, "tall"], [1, "log"]),
-    row(171, [-1, "low"], [0, "low"], [1, "low"]),
+    row(171, [-1, "wall"], [0, "wall"], [1, "wall"]),
     row(200, [-1, "tall"], [1, "tall"]),
     row(227, [-1, "log"], [0, "low"]),
     row(251, [0, "tall"], [1, "tall"]),
@@ -60,8 +62,7 @@ export function createPatches() {
     [73, 1],
     [100, 0],
     [128, 1],
-    [157, -1],
-    [186, 0],
+
     [213, -1],
     [264, -1],
   ];
@@ -117,7 +118,7 @@ export class Trail {
       row.items = patterns[index].items;
       row.pattern = index;
       row.at = this.last += gap;
-      row.skipped = row.hit = false;
+      row.launched=row.skipped = row.hit = false;
       return;
     }
     row.at = this.last += gap;
@@ -125,3 +126,8 @@ export class Trail {
     this.lanes = [-1, 0, 1];
   }
 }
+
+export const approachBone=16
+export const descent=18
+export const altitude=3.45
+export const isWall=(row:Row)=>row.items[0]?.kind==="wall"
