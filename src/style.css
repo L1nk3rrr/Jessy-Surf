@@ -1,0 +1,152 @@
+body {
+  color: #123c37;
+  user-select: none;
+}
+header,
+h1,
+.legend,
+span {
+  display: flex;
+  align-items: center;
+}
+header {
+  position: fixed;
+  inset: 0 0 auto;
+  justify-content: space-between;
+  padding: clamp(16px, 3vw, 34px);
+  pointer-events: none;
+}
+h1 {
+  font-size: clamp(23px, 4vw, 36px);
+  letter-spacing: -0.035em;
+  font-style: italic;
+  font-weight: 950;
+  gap: 0.28em;
+  margin: 0;
+}
+svg {
+  width: 1.05em;
+  transform: rotate(-18deg);
+}
+strong,
+#message,
+section {
+  border-radius: 26px;
+  background: #fffdf1;
+  box-shadow: 0 5px 0 #183a332a;
+}
+strong,
+#message {
+  padding: 9px 22px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#message,
+section {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+#message {
+  top: 16%;
+  font-weight: 800;
+}
+#message:empty,
+body:not([data-phase="running"]) #message {
+  display: none;
+}
+section {
+  top: 17%;
+  padding: 22px 30px;
+}
+h2 {
+  font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.legend {
+  gap: 20px;
+  justify-content: center;
+  margin: 12px 0 20px;
+  font-weight: 650;
+  font-size: 14px;
+}
+span:before {
+  content: "";
+  height: 15px;
+  width: 10px;
+  border-radius: 20px;
+  background: #f59335;
+  margin-right: 6px;
+}
+span:nth-child(2):before {
+  background: #315db5;
+}
+span:last-child:before {
+  background: #ad52cf;
+}
+button {
+  border: 0;
+  width: 100%;
+  border-radius: 30px;
+  font: 800 19px system-ui;
+  color: white;
+  background: #143f38;
+  padding: 12px;
+  cursor: pointer;
+}
+button:hover {
+  background: #246050;
+}
+small {
+  display: block;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.touch {
+  display: none;
+}
+[data-phase="running"] section {
+  display: contents;
+}
+[data-phase="running"] section > :not(button) {
+  display: none;
+}
+[data-phase="running"] button {
+  position: fixed;
+  right: clamp(16px, 3vw, 34px);
+  top: calc(clamp(16px, 3vw, 34px) + 56px);
+  width: 48px;
+  height: 48px;
+}
+@media (pointer: coarse) {
+  small {
+    display: none;
+  }
+  .touch {
+    display: block;
+  }
+}
+@media (max-height: 560px) {
+  section {
+    top: auto;
+    bottom: 15px;
+    padding: 12px 20px;
+  }
+  .legend {
+    margin: 6px 0;
+  }
+  small {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 400px) {
+  section {
+    padding: 18px 14px;
+  }
+  strong {
+    padding: 8px 14px;
+  }
+}

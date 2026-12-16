@@ -19,3 +19,9 @@ The project is in planning. The first playable build will use simple shapes, key
 ## Local development
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Jessy-Surf/. Run `npm test` for logic tests and `npm run build` for type checking and production output. Serve dist with `npm run preview`.
+
+## Movement prototype
+
+Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to roll or descend and Escape to pause. On touchscreens swipe in those directions. Avoid the brown hurdle and meet the purple marker for a carry sprint.
+
+With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the movement handoff](docs/handoffs/02-movement.md).

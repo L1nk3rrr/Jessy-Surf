@@ -1,1 +1,1 @@
-export default { base: '/Jessy-Surf/' }
+export default { base: "/Jessy-Surf/" };

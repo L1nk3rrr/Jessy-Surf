@@ -1,17 +1,131 @@
-import {createScene} from './scene'
-const view = createScene(document.querySelector('canvas')!)
-view.marker('#F59335')(0,0)
-view.marker('#315DB5')(0,3)
-const perf = document.querySelector('#perf')!
-let last = performance.now()
-let frames = 0
-function frame(now:number) {
-  view.draw(now/100)
-  if (import.meta.env.DEV && ++frames >= 30) {
-    perf.textContent = ((now-last)/frames).toFixed(1)+' ms'
-    frames=0
-    last=now
-  }
-  requestAnimationFrame(frame)
+import { createScene } from "./scene";
+import { Run, step, type Action } from "./game";
+import anya from "../design/characters/anya.json";
+import jessie from "../design/characters/jessie.json";
+import slavik from "../design/characters/slavik.json";
+import "./style.css";
+
+const canvas = document.querySelector("canvas")!;
+const view = createScene(canvas);
+const player = view.marker(jessie.placeholder.color);
+const helper = view.marker(anya.placeholder.color);
+const pursuer = view.marker(slavik.placeholder.color);
+const perf = document.querySelector("#perf")!;
+const button = document.querySelector("button")!;
+const meters = document.querySelector("#meters")!;
+const message = document.querySelector("#message")!;
+const title = document.querySelector("h2")!;
+let run = new Run();
+function update() {
+  const phase = run.phase;
+  document.body.dataset.phase = phase;
+  button.textContent = {
+    ready: "Старт ▶",
+    running: "Ⅱ",
+    paused: "Продовжити ▶",
+    caught: "Ще раз ↻",
+  }[phase];
+  button.ariaLabel = phase === "running" ? "Пауза" : button.textContent;
+  title.textContent = {
+    ready: "Втеча від Славіка",
+    paused: "Пауза",
+    caught: "Час купатися!",
+    running: "",
+  }[phase];
 }
-requestAnimationFrame(frame)
+function toggle() {
+  start = undefined;
+  if (run.phase === "caught") run = new Run();
+  run.phase = run.phase === "running" ? "paused" : "running";
+  update();
+}
+button.onclick = toggle;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && run.phase === "running") toggle();
+});
+const keys: Record<string, Action> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "jump",
+  ArrowDown: "roll",
+  Space: "jump",
+};
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (
+    e.code === "Escape" ||
+    e.code === "Enter" ||
+    (e.code === "Space" && run.phase !== "running")
+  ) {
+    e.preventDefault();
+    toggle();
+  } else if (keys[e.code]) {
+    e.preventDefault();
+    run.act(keys[e.code]);
+  }
+});
+let start: PointerEvent | undefined;
+canvas.onpointerdown = (e) => {
+  if (!e.isPrimary || run.phase !== "running" || run.carry) return;
+  canvas.setPointerCapture(e.pointerId);
+  start = e;
+};
+canvas.onpointercancel = () => {
+  start = undefined;
+};
+canvas.onpointermove = canvas.onpointerup = (e: PointerEvent) => {
+  if (!start || e.pointerId !== start.pointerId) return;
+  const dx = e.clientX - start.clientX,
+    dy = e.clientY - start.clientY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 24) {
+    run.act(
+      Math.abs(dx) > Math.abs(dy)
+        ? dx > 0
+          ? "right"
+          : "left"
+        : dy > 0
+          ? "roll"
+          : "jump",
+    );
+    start = undefined;
+  }
+  if (e.type === "pointerup") start = undefined;
+};
+update();
+let last = performance.now(),
+  sample = last,
+  frames = 0,
+  acc = 0;
+function frame(now: number) {
+  acc += Math.min((now - last) / 1000, 0.25);
+  last = now;
+  while (acc >= step) {
+    run.tick();
+    acc -= step;
+  }
+  if (document.body.dataset.phase !== run.phase) update();
+  const z = run.distance - run.barrier;
+  view.hurdle.position.set(run.barrierLane * 2.4, 0.36, z);
+  view.hurdle.visible = z > -55;
+  player(run.x, 0, run.carry ? 1.28 : run.y, run.rolling ? 0.48 : 1);
+  pursuer(run.slavikX, run.phase === "caught" ? 0.7 : run.gap, 0, 1.03);
+  helper(run.anyaLane, run.anyaZ, 0, 1.12);
+  view.draw(run.distance, run.x);
+  const info = run.carry
+    ? "Аня • ×1,5"
+    : run.anyaZ > -50
+      ? "Аня • " + ["ліворуч", "по центру", "праворуч"][run.anyaLane + 1]
+      : run.danger
+        ? "Славік поруч!"
+        : "";
+  if (message.textContent !== info) message.textContent = info;
+  const score = Math.floor(run.distance) + " м";
+  if (meters.textContent !== score) meters.textContent = score;
+  if (import.meta.env.DEV && ++frames >= 30) {
+    perf.textContent = ((now - sample) / frames).toFixed(1) + " ms";
+    frames = 0;
+    sample = now;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
