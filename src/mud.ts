@@ -66,6 +66,7 @@ export function mudEffects(scene: T.Scene) {
     for (let i = 0; i < patches.length; i++) {
       const patch = run.patches[i],
         { group, arrow } = patches[i];
+      group.position.x = patch.lane * laneWidth;
       group.position.z = run.distance - patch.at;
       group.visible =
         !patch.skipped &&

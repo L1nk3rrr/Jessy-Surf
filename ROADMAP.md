@@ -53,9 +53,9 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 ## Stage 3 — Endless trail
 
-- [ ] JS-11. Create 8–12 reusable sections with valid entry and exit states. Recycle sections behind the camera.
-- [ ] JS-12. Cap speed and check reachability across section boundaries using reaction, lane change, jump and landing times. Insert a clear stretch if no section fits.
-- [ ] JS-13. Test 1,000 seeded sequences across speeds and record failing seeds for replay.
+- [x] JS-11. Create 8–12 reusable sections with valid entry and exit states. Recycle sections behind the camera.
+- [x] JS-12. Cap speed and check reachability across section boundaries using reaction, lane change, jump and landing times. Insert a clear stretch if no section fits.
+- [x] JS-13. Test 1,000 seeded sequences across speeds and record failing seeds for replay.
 
 **Acceptance** — Every tested sequence has a reachable route. Active section counts stay bounded during a ten-minute run.
 

@@ -3,7 +3,10 @@ import anya from "../design/characters/anya.json" with { type: "json" };
 import {
   createPatches,
   createCourse,
-  loopLength,
+  Trail,
+  metres,
+  seeded,
+  maxSpeed,
   speed,
   touches,
 } from "./course.ts";
@@ -49,7 +52,12 @@ export class Run {
   private clearUntil = 0;
   private random: () => number;
 
-  constructor(random = Math.random) {
+  trail = new Trail();
+  elapsed = 0;
+  get pace() {
+    return Math.min(maxSpeed, speed + Math.max(0, this.elapsed - 30) * 0.1);
+  }
+  constructor(random = seeded(Math.floor(Math.random() * 4294967296))) {
     this.random = random;
     this.schedule();
   }
@@ -57,12 +65,17 @@ export class Run {
   private schedule() {
     const [min, max] = boost.intervalSeconds;
     this.wait = ticks(min + this.random() * (max - min));
-    this.encounterAt = this.distance + this.wait * step * speed;
+    this.encounterAt =
+      this.distance +
+      metres(this.elapsed + this.wait * step) -
+      metres(this.elapsed);
     this.anyaLane = Math.floor(this.random() * 3) - 1;
   }
 
   get anyaZ() {
-    return this.wait <= ticks(approachTime) ? -this.wait * step * speed : -100;
+    return this.wait <= ticks(approachTime)
+      ? this.distance - this.encounterAt
+      : -100;
   }
 
   act(action: Action) {
@@ -79,7 +92,11 @@ export class Run {
 
   tick() {
     if (this.phase !== "running") return;
-    this.distance += speed * step * (this.carry ? boost.speedMultiplier : 1);
+    if (this.carry) this.distance += this.pace * step * boost.speedMultiplier;
+    else {
+      this.distance += metres(this.elapsed + step) - metres(this.elapsed);
+      this.elapsed += step;
+    }
     this.x = approach(this.x, this.lane, 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
@@ -103,7 +120,7 @@ export class Run {
         this.carry = ticks(boost.durationSeconds);
         this.clearUntil =
           this.distance +
-          speed *
+          this.pace *
             (boost.durationSeconds * boost.speedMultiplier +
               boost.clearExitSeconds);
         this.updateCourse();
@@ -117,18 +134,15 @@ export class Run {
   // Hide both obstacles and pickups on the reserved stretch for Anya.
   private reserved(at: number) {
     return (
-      (at >= this.encounterAt - speed * approachTime - 1 &&
-        at <= this.encounterAt + speed * boost.clearExitSeconds + 1) ||
+      (at >= this.encounterAt - maxSpeed * approachTime - 1 &&
+        at <= this.encounterAt + maxSpeed * boost.clearExitSeconds + 1) ||
       at <= this.clearUntil + 1
     );
   }
 
   private updateCourse() {
     for (const patch of this.patches) {
-      if (patch.at < this.distance - 8) {
-        patch.at += loopLength;
-        patch.used = patch.skipped = false;
-      }
+      if (patch.at < this.distance - 8) continue;
       if (this.reserved(patch.at)) patch.skipped = true;
       if (
         patch.skipped ||
@@ -146,8 +160,13 @@ export class Run {
     }
     for (const row of this.rows) {
       if (row.at < this.distance - 8) {
-        row.at += loopLength;
-        row.hit = row.skipped = false;
+        this.trail.next(row, this.random);
+        const patch = this.patches.find((p) => p.at < this.distance - 8);
+        if (patch) {
+          patch.at = row.at - 20;
+          patch.lane = (Math.floor(this.random() * 3) - 1) as -1 | 0 | 1;
+          patch.used = patch.skipped = false;
+        }
       }
       if (this.reserved(row.at)) row.skipped = true;
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)

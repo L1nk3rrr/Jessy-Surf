@@ -122,7 +122,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     color: 0x66ae23,
     flatShading: true,
   });
-  const obstacles = createCourse().map((row) => {
+  const templates = createCourse().map((row) => {
     const group = new T.Group();
     for (const { lane, kind } of row.items) {
       const size = bounds[kind];
@@ -144,16 +144,26 @@ export function createScene(canvas: HTMLCanvasElement) {
         }
       }
     }
-    scene.add(group);
     return group;
   });
+  const obstacles = templates.map(() =>
+    templates.map((t) => {
+      const group = t.clone();
+      group.visible = false;
+      scene.add(group);
+      return group;
+    }),
+  );
+  const previous = templates.map(() => 0);
   return {
     marker,
     mud: mudEffects(scene),
     draw(distance: number, lane: number, rows: Row[]) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
-          group = obstacles[i];
+          group = obstacles[i][row.pattern];
+        obstacles[i][previous[i]].visible = false;
+        previous[i] = row.pattern;
         const z = distance - row.at;
         group.visible = !row.skipped && z > -65 && z < 5;
         group.position.z = z;

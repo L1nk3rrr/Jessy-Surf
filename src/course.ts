@@ -1,6 +1,5 @@
 export const laneWidth = 2.4;
 export const speed = 10;
-export const loopLength = 30 * speed;
 
 // Gameplay sizes in metres. Rendering can change independently of these bounds.
 export const bounds = {
@@ -15,6 +14,7 @@ function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
     items: items.map(([lane, kind]) => ({ lane, kind })),
+    pattern: 0,
     hit: false,
     skipped: false,
   };
@@ -32,7 +32,7 @@ export function createCourse() {
     row(227, [-1, "log"], [0, "low"]),
     row(251, [0, "tall"], [1, "tall"]),
     row(278, [-1, "log"]),
-  ];
+  ].map((row, pattern) => ({ ...row, pattern }));
 }
 
 export type Row = ReturnType<typeof row>;
@@ -71,4 +71,57 @@ export function createPatches() {
     used: false,
     skipped: false,
   }));
+}
+
+export function seeded(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+export const maxSpeed = 16;
+// Integral of the capped speed ramp, excluding time carried by Anya.
+export function metres(t: number) {
+  const u = Math.max(0, t - 30),
+    ramp = Math.min(u, 60);
+  return speed * t + 0.05 * ramp * ramp + 6 * (u - ramp);
+}
+const patterns = createCourse();
+export function exits(row: Row, entries: number[], seconds: number) {
+  return [-1, 0, 1].filter((lane) => {
+    const item = row.items.find((o) => o.lane === lane);
+    if (item?.kind === "tall") return false;
+    // Allow landing, reaction, two lane moves and jump preparation.
+    return entries.some(
+      (from) =>
+        0.4 + 0.45 + Math.abs(from - lane) * 0.2 + (item ? 0.38 : 0) <= seconds,
+    );
+  });
+}
+
+export class Trail {
+  last = 278;
+  lanes = [-1, 0, 1];
+  previous = 9;
+  next(row: Row, random: () => number) {
+    const gap = 36 + Math.floor(random() * 7);
+    const first = Math.floor(random() * patterns.length);
+    for (let i = 0; i < patterns.length; i++) {
+      const index = (first + i) % patterns.length;
+      if (index === this.previous) continue;
+      const next = exits(patterns[index], this.lanes, (gap - 2) / maxSpeed);
+      if (!next.length) continue;
+      this.lanes = next;
+      this.previous = index;
+      row.items = patterns[index].items;
+      row.pattern = index;
+      row.at = this.last += gap;
+      row.skipped = row.hit = false;
+      return;
+    }
+    row.at = this.last += gap;
+    row.skipped = true;
+    this.lanes = [-1, 0, 1];
+  }
 }

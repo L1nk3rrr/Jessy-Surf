@@ -77,11 +77,11 @@ test("missing Anya starts another interval without penalty", () => {
   assert.equal(r.wait * step, 50);
 });
 
-test("repeat the entire stretch twice without a hit and miss Anya", () => {
+test("finish the introductory stretch without a hit", () => {
   const r = start();
   r.anyaLane = -1;
   const rows = r.rows.slice();
-  for (let lap = 0; lap < 2; lap++) {
+  for (let lap = 0; lap < 1; lap++) {
     const actions = [
       [2.15, "jump"],
       [5.35, "jump"],
@@ -180,7 +180,9 @@ test("only rolling on a patch counts, at most once per lap", () => {
   advance(t, 0.4);
   assert.equal(t.mudRolls, 1);
   assert.equal(t.charges, 1);
-  t.distance += 299;
+  advance(t, 2);
+  t.distance = t.patches[0].at - 2;
+  t.x = t.lane = t.patches[0].lane;
   t.act("roll");
   advance(t, 0.8);
   assert.equal(t.mudRolls, 2);
