@@ -15,7 +15,7 @@ function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
     items: items.map(([lane, kind]) => ({ lane, kind })),
-    eaten:0,launched:false,
+    wet:false,eaten:0,launched:false,
     pattern: 0,
     hit: false,
     skipped: false,
@@ -118,7 +118,7 @@ export class Trail {
       row.items = patterns[index].items;
       row.pattern = index;
       row.at = this.last += gap;
-      row.eaten=0;row.launched=row.skipped = row.hit = false;
+      row.wet=false;row.eaten=0;row.launched=row.skipped = row.hit = false;
       return;
     }
     row.at = this.last += gap;
@@ -141,4 +141,13 @@ export function treats(row:Row){
  if(row.pattern===1||row.pattern===3)return left
  if(row.pattern===6)return right
  return empty
+}
+
+export function pondLane(row:Row){
+ switch(row.pattern){
+ case 0:return 1
+ case 1:case 4:return -1
+ case 9:return 0
+ default:return null
+ }
 }

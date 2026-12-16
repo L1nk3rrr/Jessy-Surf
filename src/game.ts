@@ -1,7 +1,7 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
-  treats,approachBone,descent,altitude,isWall,createPatches,
+  pondLane,treats,approachBone,descent,altitude,isWall,createPatches,
   createCourse,
   Trail,
   metres,
@@ -42,11 +42,12 @@ export class Run {
   patches = createPatches();
   launchHeight=0;flightEnd=0
   get flying(){ return this.flightEnd>this.distance }
+  slow=0
   rainbow=0
   multiplier=1
   snacks=0
   points=0
-  get speedFactor(){return this.rainbow?1.25:1}
+  get speedFactor(){return (this.slow?.6:1)*(this.rainbow?1.25:1)}
   charges = 0;
   mudSlides = 0;
   splash = 0;
@@ -113,6 +114,7 @@ export class Run {
       this.elapsed += step*rate;
     }
     this.points+=(this.distance-before)*this.multiplier
+    if(this.slow)this.slow--
     if(this.rainbow&&!--this.rainbow)this.multiplier=1
     this.x = approach(this.x, this.lane, 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
@@ -201,6 +203,11 @@ export class Run {
         this.sliding=this.velocity=0
       }
       if(!row.skipped&&!this.carry){
+        const pond=pondLane(row)
+        if(pond!==null&&!row.wet&&Math.abs(toWall)<1.72&&Math.abs(pond-this.x)<.49&&this.y<.09){
+          row.wet=true
+          this.slow=ticks(1.6)
+        }
         const trail=treats(row)
         for(let i=0;i<trail.length;i++){
           const snack=trail[i]

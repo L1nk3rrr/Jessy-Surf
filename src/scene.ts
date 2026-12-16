@@ -2,7 +2,7 @@ import {bonus} from "./bonus";
 import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
-import { isWall,approachBone,bounds, createCourse, laneWidth, type Row } from "./course";
+import { pondLane,isWall,approachBone,bounds, createCourse, laneWidth, type Row } from "./course";
 import * as T from "three";
 
 export function createScene(canvas: HTMLCanvasElement) {
@@ -77,8 +77,25 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
     scene.add(gate);return gate
   })
+  const poolSurface=new T.MeshStandardMaterial({color:0x249add,emissive:0x063650,roughness:.14})
+  const lip=new T.MeshBasicMaterial({color:0x98eee8})
+  const pond=new T.Mesh(new T.CircleGeometry(1,40),poolSurface)
+  pond.rotation.x=-Math.PI/2
+  pond.scale.set(1.08,1.94,1)
+  pond.position.y=.018
+  for(const [x,y,r] of [[0,0,.98],[.21,.34,.29],[-.31,-.42,.19]]){
+    const ripple=new T.Mesh(new T.RingGeometry(r-.036,r,32),lip)
+    ripple.position.set(x,y,.006)
+    pond.add(ripple)
+  }
   const templates = createCourse().map((row) => {
     const group = new T.Group();
+    const water=pondLane(row)
+    if(water!==null){
+      const waterMesh=pond.clone()
+      waterMesh.position.x=water*laneWidth
+      group.add(waterMesh)
+    }
     for (const { lane, kind } of row.items) {
       const size = bounds[kind];
       if(kind==="wall"){

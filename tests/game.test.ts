@@ -285,3 +285,18 @@ test("air pickups stack points and speed, freeze on pause and expire",()=>{
  assert.equal(r.multiplier,1)
  assert.ok(r.points>130)
 })
+test("pond slows once without costing the shield, jumping avoids it",()=>{
+ for(const jump of [false,true]){
+   const r=start()
+   r.x=r.lane=1;r.charges=3
+   advance(r,2.14)
+   if(jump)r.act("jump")
+   advance(r,.71)
+   assert.equal(r.slow>0,!jump)
+   assert.equal(r.speedFactor,jump?1:.6)
+   assert.ok(r.shielded)
+   advance(r,1.6)
+   assert.equal(r.speedFactor,1)
+   assert.equal(r.danger,0)
+ }
+})

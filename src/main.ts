@@ -136,7 +136,7 @@ function frame(now: number) {
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
   view.draw(run.distance, run.x, run.rows,run.flying?run.y:0);
-  const info = run.flying?"Політ • збирай 💩":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
+  const info = run.slow?"Вода • швидкість −40%":run.flying?"Політ • збирай 💩":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
     ? "Щит поглинув удар!"
     : run.splash && run.shielded
       ? "Брудна Джессі!"
