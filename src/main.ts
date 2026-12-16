@@ -1,3 +1,4 @@
+import {wordReward} from "./word";
 import { isWall, seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
@@ -6,6 +7,7 @@ import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
 const view = createScene(canvas);
+const word = document.querySelector<HTMLElement>("#word b")!;
 const points = document.querySelector("#points")!;
 const perf = document.querySelector("#perf")!;
 const button = document.querySelector("button")!;
@@ -141,6 +143,17 @@ function frame(now: number) {
   view.mud(run);
   view.updateWater(run);
   view.bonus(run);
+  const hunt=run.hunt;
+  if(word.dataset.progress!==hunt.word+hunt.count){
+    word.dataset.progress=hunt.word+hunt.count;
+    word.replaceChildren(...Array.from(hunt.word,(char,i)=>{
+      const tile=document.createElement("i");
+      tile.textContent=char;
+      tile.className=i<hunt.count?"found":i===hunt.count?"next":"";
+      return tile;
+    }));
+    if(!hunt.letter)word.append(" +"+wordReward);
+  }
   const total =
     Math.floor(run.points + 1e-8) +
     " оч.  ·  💩 " +

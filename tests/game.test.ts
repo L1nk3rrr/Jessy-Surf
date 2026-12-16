@@ -332,3 +332,34 @@ test("a ground pickup gives a single capped boost and never increases the metre 
   assert.ok(Math.abs(r.distance - 49) < 1e-6);
   assert.ok(Math.abs(r.points - 25) < 1e-6);
 });
+
+test("daily letters retry on misses, pause, complete once and reset",()=>{
+ const r=start();
+ advance(r,0.2);
+ assert.equal(r.hunt.at,36);
+ const word=r.hunt.word;
+ r.distance=37;
+ r.tick();
+ assert.equal(r.hunt.count,0);
+ assert.ok(r.hunt.at>37);
+ for(let i=0;i<word.length;i++){
+   // Isolate collection from flight and encounters when advancing the test clock.
+   r.rows.forEach(row=>row.skipped=true);
+   r.distance=r.hunt.at-0.1;
+   r.x=r.lane=r.hunt.lane;
+   const before=r.points;
+   r.phase="paused";r.tick();
+   assert.equal(r.hunt.count,i);
+   r.phase="running";r.tick();
+   assert.equal(r.hunt.count,i+1);
+   assert.equal(Math.floor(r.points-before),i===word.length-1?1000:0);
+   if(i<word.length-1){
+     const gate={...r.rows[0],at:r.distance+80,skipped:false};
+     r.hunt.update([gate],r.distance+25,0,0,false);
+     assert.ok(r.hunt.at);
+   }
+ }
+ r.tick();
+ assert.equal(r.hunt.at,0);
+ assert.equal(start().hunt.count,0);
+});

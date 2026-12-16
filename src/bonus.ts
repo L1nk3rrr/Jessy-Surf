@@ -3,12 +3,12 @@ import { altitude, isWall, laneWidth, treats } from "./course";
 import type { Run } from "./game";
 
 // One shared atlas for the coin replacements, including the gold rim.
-function token() {
+function token(letter="") {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 192;
   const c = canvas.getContext("2d")!;
-  c.fillStyle = "#ffdf76";
-  c.strokeStyle = "#ffac26";
+  c.fillStyle = letter ? "#1d5468" : "#ffdf76";
+  c.strokeStyle = letter ? "#8fffea" : "#ffac26";
   c.lineWidth = 7;
   c.beginPath();
   c.arc(96, 96, 88, 0, Math.PI * 2);
@@ -17,7 +17,11 @@ function token() {
   c.font = "126px system-ui";
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.fillText("💩", 96, 101);
+  if(letter){
+    c.fillStyle="#fffbd8";
+    c.font="900 112px system-ui";
+  }
+  c.fillText(letter || "💩", 96, 101);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   return new T.SpriteMaterial({ map, alphaTest: 0.1 });
@@ -25,6 +29,10 @@ function token() {
 
 export function bonus(scene: T.Scene) {
   const icon = token();
+  const letters = new Map<string,T.SpriteMaterial>();
+  const badge = new T.Sprite(icon);
+  badge.scale.setScalar(1.16);
+  scene.add(badge);
   const pool = Array.from({ length: 32 }, () => {
     const sprite = new T.Sprite(icon);
     sprite.scale.setScalar(1.05);
@@ -72,6 +80,13 @@ export function bonus(scene: T.Scene) {
   rainbow.scale.set(1.28, 0.704, 1);
   scene.add(rainbow);
   return (run: Run) => {
+    const {at,lane,letter}=run.hunt;
+    badge.visible=!!at;
+    if(at){
+      if(!letters.has(letter))letters.set(letter,token(letter));
+      badge.material=letters.get(letter)!;
+      badge.position.set(lane*laneWidth,1.08+0.12*Math.sin(run.distance*.55),run.distance-at);
+    }
     let used = 0;
     for (const row of run.rows) {
       if (row.skipped) continue;

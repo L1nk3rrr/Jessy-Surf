@@ -1,3 +1,4 @@
+import { WordHunt } from "./word.ts";
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
@@ -61,6 +62,7 @@ export class Run {
   multiplier = 1;
   snacks = 0;
   points = 0;
+  hunt = new WordHunt();
   get speedFactor() {
     return (this.slow ? 0.6 : 1) * (this.rainbow ? 1.25 : 1);
   }
@@ -331,5 +333,7 @@ export class Run {
         this.stumble = 36;
       }
     }
+    this.points+=this.hunt.update(this.rows,this.distance,this.x,this.y,
+      this.flying || !!this.carry || this.anyaZ > -60);
   }
 }

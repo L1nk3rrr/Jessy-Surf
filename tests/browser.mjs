@@ -78,6 +78,7 @@ try {
     await click();
     await advance(550);
     await screenshot("patch");
+    assert.equal(await page.locator("#word .next").count(),1);
     await advance(450);
     await move("Down");
     await advance(250);
@@ -86,6 +87,7 @@ try {
     await advance(900);
     await move("Up");
     await advance(1850);
+    assert.equal(await page.locator("#word .found").count(),1);
     await move("Down");
     await advance(300);
     assert.equal(await charges(), "2");
