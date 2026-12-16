@@ -18,6 +18,9 @@ try {
     // renderer run unchanged, independent of host GPU speed.
     await page.addInitScript(() => {
       let now = 1000;
+      // Use the same time origin for game startup and synthetic frame delivery.
+      // A slow network can otherwise put the first frame before the initial sample.
+      performance.now = () => now;
       const callbacks = [];
       window.requestAnimationFrame = (cb) => callbacks.push(cb);
       window.advance = (ms) => {
