@@ -22,7 +22,7 @@ const approach = (value: number, goal: number, rate: number) =>
   value +
   Math.sign(goal - value) * Math.min(Math.abs(goal - value), rate * step);
 
-export type Action = "left" | "right" | "jump" | "roll";
+export type Action = "left" | "right" | "jump" | "slide";
 export class Run {
   phase: "ready" | "running" | "paused" | "caught" = "ready";
   distance = 0;
@@ -30,7 +30,7 @@ export class Run {
   x = 0;
   y = 0;
   velocity = 0;
-  rolling = 0;
+  sliding = 0;
   slavikX = 0;
   gap = 3.2;
   danger = 0;
@@ -41,9 +41,13 @@ export class Run {
   rows = createCourse();
   patches = createPatches();
   charges = 0;
-  mudRolls = 0;
+  mudSlides = 0;
   splash = 0;
   shieldBreak = 0;
+
+  get slideDepth(){
+    return Math.max(0,Math.min(1,this.sliding/12,(ticks(.55)-this.sliding)/10))
+  }
 
   get shielded() {
     return this.charges === 3;
@@ -83,11 +87,11 @@ export class Run {
     if (this.phase !== "running" || this.carry) return;
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
-    if (action === "jump" && !this.y && !this.velocity && !this.rolling)
+    if (action === "jump" && !this.y && !this.velocity && !this.sliding)
       this.velocity = 9;
-    if (action === "roll") {
+    if (action === "slide") {
       if (this.y || this.velocity) this.velocity = -12;
-      else this.rolling = ticks(0.55);
+      else if(!this.sliding) this.sliding = ticks(0.55);
     }
   }
 
@@ -110,7 +114,7 @@ export class Run {
       if (!--this.carry) this.schedule();
       return;
     }
-    if (this.rolling) this.rolling--;
+    if (this.sliding) this.sliding--;
     this.velocity -= 24 * step;
     this.y = Math.max(0, this.y + this.velocity * step);
     if (!this.y) this.velocity = 0;
@@ -118,7 +122,7 @@ export class Run {
     if (!--this.wait) {
       if (Math.abs(this.x - this.anyaLane) < 0.45) {
         this.lane = this.anyaLane;
-        this.y = this.velocity = this.rolling = this.danger = 0;
+        this.y = this.velocity = this.sliding = this.danger = 0;
         this.carry = ticks(boost.durationSeconds);
         this.clearUntil =
           this.distance +
@@ -150,13 +154,13 @@ export class Run {
         patch.skipped ||
         patch.used ||
         this.carry ||
-        !this.rolling ||
+        !this.sliding ||
         Math.abs(this.distance - patch.at) > 1.1 ||
         Math.abs(this.x - patch.lane) > 0.42
       )
         continue;
       patch.used = true;
-      this.mudRolls++;
+      this.mudSlides++;
       this.splash = splashTicks;
       if (!this.shielded) this.charges++;
     }

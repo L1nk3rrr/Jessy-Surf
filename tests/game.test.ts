@@ -9,7 +9,7 @@ function start() {
 function advance(run: Run, seconds: number) {
   for (let i = 0; i < Math.round(seconds / step); i++) run.tick();
 }
-test("clamp lanes, change in air, fast land, roll and pause", () => {
+test("clamp lanes, change in air, fast land, slide and pause", () => {
   const r = start();
   r.act("jump");
   r.act("left");
@@ -17,10 +17,10 @@ test("clamp lanes, change in air, fast land, roll and pause", () => {
   advance(r, 0.25);
   assert.equal(r.x, -1);
   assert.ok(r.y > 1);
-  r.act("roll");
+  r.act("slide");
   advance(r, 0.2);
   assert.equal(r.y, 0);
-  r.act("roll");
+  r.act("slide");
   r.act("jump");
   r.phase = "paused";
   const state = JSON.stringify(r);
@@ -28,7 +28,7 @@ test("clamp lanes, change in air, fast land, roll and pause", () => {
   assert.equal(JSON.stringify(r), state);
   r.phase = "running";
   advance(r, 0.6);
-  assert.equal(r.rolling, 0);
+  assert.equal(r.sliding, 0);
   assert.equal(r.y, 0);
 });
 test("two hits end the run, one expires", () => {
@@ -164,37 +164,37 @@ test("earliest scheduled encounter reserves a full carry and a safe exit across 
   assert.equal(r.rows[4].skipped, false);
 });
 
-test("only rolling on a patch counts, at most once per lap", () => {
+test("only sliding on a patch counts, at most once per lap", () => {
   const r = start();
   advance(r, 1.4);
   assert.equal(r.charges, 0);
   const s = start();
   s.act("left");
   advance(s, 1);
-  s.act("roll");
+  s.act("slide");
   advance(s, 0.4);
-  assert.equal(s.mudRolls, 0);
+  assert.equal(s.mudSlides, 0);
   const t = start();
   advance(t, 1);
-  t.act("roll");
+  t.act("slide");
   advance(t, 0.4);
-  assert.equal(t.mudRolls, 1);
+  assert.equal(t.mudSlides, 1);
   assert.equal(t.charges, 1);
   advance(t, 2);
   t.distance = t.patches[0].at - 2;
   t.x = t.lane = t.patches[0].lane;
-  t.act("roll");
+  t.act("slide");
   advance(t, 0.8);
-  assert.equal(t.mudRolls, 2);
+  assert.equal(t.mudSlides, 2);
   assert.equal(t.charges, 2);
 });
-test("centre detour allows a roll before the log, right lane stays clear", () => {
+test("centre detour allows a slide before the log, right lane stays clear", () => {
   for (const detour of [false, true]) {
     const r = start();
     r.distance = 94;
     if (!detour) r.act("right");
     advance(r, 0.6);
-    if (detour) r.act("roll");
+    if (detour) r.act("slide");
     advance(r, 1.15);
     if (detour) r.act("jump");
     advance(r, 0.6);
@@ -206,10 +206,10 @@ test("full shield cannot stack and absorbs one hit before pursuit penalty", () =
   const r = start();
   r.charges = 3;
   advance(r, 1);
-  r.act("roll");
+  r.act("slide");
   advance(r, 0.5);
   assert.equal(r.charges, 3);
-  assert.equal(r.mudRolls, 1);
+  assert.equal(r.mudSlides, 1);
   r.danger = 300;
   advance(r, 1.1);
   assert.equal(r.phase, "running");
@@ -223,7 +223,7 @@ test("full shield cannot stack and absorbs one hit before pursuit penalty", () =
   assert.equal(r.phase, "caught");
   const fresh = start();
   assert.equal(
-    fresh.charges + fresh.mudRolls + fresh.shieldBreak + fresh.splash,
+    fresh.charges + fresh.mudSlides + fresh.shieldBreak + fresh.splash,
     0,
   );
 });
@@ -232,8 +232,19 @@ test("Anya preserves charge and prevents pickups while carrying", () => {
   r.charges = 2;
   r.wait = 1;
   r.tick();
-  r.act("roll");
+  r.act("slide");
   advance(r, 4);
   assert.equal(r.charges, 2);
-  assert.equal(r.mudRolls, 0);
+  assert.equal(r.mudSlides, 0);
 });
+test("slide stays grounded, holds a low pose and releases",()=>{
+ const r=start()
+ r.act("slide")
+ advance(r,.16)
+ assert.equal(r.slideDepth,1)
+ assert.equal(r.y,0)
+ r.act("slide")
+ advance(r,.4)
+ assert.equal(r.slideDepth,0)
+ assert.ok(r.distance>5)
+})

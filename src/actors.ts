@@ -127,7 +127,7 @@ export function actors(scene: T.Scene) {
     const landing = r.y > 0 && r.velocity < 0;
     const squash = r.stumble / 36;
     const side = -Math.max(-1, Math.min(1, (r.slavikX - 0.35) * 3));
-    const roll = r.rolling ? 1 - r.rolling / 66 : 0;
+    const slide = r.slideDepth;
     dog.place(
       ready ? offset : x,
       ready ? 0 : carry ? 1.09 : r.y,
@@ -147,14 +147,14 @@ export function actors(scene: T.Scene) {
       j.spine.position.y =
         0.56 +
         0.031 * beat * beat -
-        squash * 0.13 +
-        0.11 * Math.sin(roll * Math.PI);
-      j.spine.rotation.z = roll * Math.PI * 2;
-      j.spine.rotation.x = r.y ? (landing ? 0.23 : -0.21) : squash * 0.29;
+        squash * 0.13 -
+        0.19 * slide;
+      j.spine.rotation.z = 0;
+      j.spine.rotation.x = r.y ? (landing ? 0.23 : -0.21) : squash * 0.29 + slide * 0.085;
       j.head.rotation.z = idle
         ? 0.21 + 0.075 * Math.sin(time * 2)
         : 0.035 * beat;
-      j.head.rotation.x = idle ? -0.315 : carry ? -0.32 : 0;
+      j.head.rotation.x = idle ? -0.315 : carry ? -0.32 : -0.17 * slide;
       j.tail.rotation.z = Math.sin(time * (idle ? 4 : 1.4)) * 0.4;
       for (const s of [-1, 1]) {
         j["ear" + s].rotation.z = s * (0.08 * beat + 0.08 * Math.sin(time * 2));
@@ -165,9 +165,9 @@ export function actors(scene: T.Scene) {
           const flex = idle || carry || r.y ? 0 : Math.max(0, Math.cos(cycle));
           const wrist = j["wrist" + s + "x" + f];
           if (wrist)
-            wrist.rotation.x = roll || carry ? f * 0.82 : f * 0.77 * flex;
+            wrist.rotation.x = carry ? f * 0.82 : f * (0.77 * flex * (1-slide) + 0.23 * slide);
           j["paw" + s + "x" + f].rotation.x =
-            carry || roll
+            slide ? -1.32 * f * slide : carry
               ? -0.55 * f
               : r.y
                 ? (landing ? -0.76 : 0.54) * f

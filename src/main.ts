@@ -36,7 +36,7 @@ function update() {
   best.textContent =
     (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
   if (phase === "caught")
-    mudHint.textContent = "Перекатів у ліпешках: " + run.mudRolls;
+    mudHint.textContent = "Ковзань у багнюці: " + run.mudSlides;
   if (phase === "paused") mudHint.textContent = "3 лапки захищають від удару";
   button.textContent = {
     ready: "Старт ▶",
@@ -66,7 +66,7 @@ const keys: Record<string, Action> = {
   ArrowLeft: "left",
   ArrowRight: "right",
   ArrowUp: "jump",
-  ArrowDown: "roll",
+  ArrowDown: "slide",
   Space: "jump",
 };
 window.addEventListener("keydown", (e) => {
@@ -103,7 +103,7 @@ canvas.onpointermove = canvas.onpointerup = (e: PointerEvent) => {
           ? "right"
           : "left"
         : dy > 0
-          ? "roll"
+          ? "slide"
           : "jump",
     );
     start = undefined;
@@ -135,8 +135,8 @@ function frame(now: number) {
     ? "Щит поглинув удар!"
     : run.splash && run.shielded
       ? "Брудна Джессі!"
-      : run.distance < 13 && !run.mudRolls
-        ? "↓ Перекат у ліпешці"
+      : run.distance < 13 && !run.mudSlides
+        ? "↓ Ковзай у багнюці"
         : run.carry
           ? "Аня • ×1,5"
           : run.anyaZ > -50

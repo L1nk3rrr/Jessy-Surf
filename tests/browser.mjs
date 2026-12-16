@@ -101,7 +101,7 @@ try {
     await click();
     await advance(0);
     assert.equal(await charges(), "0");
-    console.log("Roll, shield, protected hit, results and reset passed");
+    console.log("Slide, shield, protected hit, results and reset passed");
     await advance(2700);
     assert.match(await page.textContent("#message"), /Славік/);
     await click();
