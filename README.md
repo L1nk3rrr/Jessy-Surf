@@ -15,3 +15,7 @@ The project is in planning. The first playable build will use simple shapes, key
 
 - [Roadmap and acceptance criteria](ROADMAP.md)
 - [Planning handoff](docs/handoffs/00-planning.md)
+
+## Local development
+
+Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Jessy-Surf/. Run `npm test` for logic tests and `npm run build` for type checking and production output. Serve dist with `npm run preview`.
