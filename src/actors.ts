@@ -1,3 +1,4 @@
+import { fibre } from "./valley";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { laneWidth } from "./course";
@@ -6,12 +7,14 @@ import jessie from "../design/characters/jessie.json";
 import anya from "../design/characters/anya.json";
 import slavik from "../design/characters/slavik.json";
 
+const coat = fibre(true),
+  fabric = fibre(false);
 const loader = new GLTFLoader();
 const disc = new T.CircleGeometry(1, 24);
 const shade = new T.MeshBasicMaterial({
   color: 0x552f1d,
   transparent: true,
-  opacity: 0.22,
+  opacity: 0.14,
 });
 const preview = new URLSearchParams(location.search).has("markers");
 function actor(
@@ -34,6 +37,13 @@ function actor(
       import.meta.env.BASE_URL + preset.model,
       ({ scene: model }) => {
         model.traverse((o) => {
+          if (o instanceof T.Mesh) {
+            o.castShadow = o.receiveShadow = true;
+            o.material.map = preset === jessie ? coat : fabric;
+            o.material.bumpMap = o.material.map;
+            o.material.bumpScale = preset === jessie ? 0.006 : 0.002;
+            o.material.roughness = 0.77;
+          }
           if (o.name) joints[o.name] = o;
         });
         root.remove(placeholder);

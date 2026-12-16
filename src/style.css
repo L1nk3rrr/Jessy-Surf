@@ -286,3 +286,7 @@ section {
     font-size: 20px;
   }
 }
+h1 {
+  color: #fffdf0;
+  filter: drop-shadow(0 2px 3px #102e25a6);
+}
