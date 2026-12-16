@@ -34,7 +34,7 @@ function actor(
   const joints: Record<string, T.Object3D> = {};
   if (!preview)
     loader.load(
-      import.meta.env.BASE_URL + preset.model,
+      import.meta.env.BASE_URL + preset.model + "?rig=2",
       ({ scene: model }) => {
         model.traverse((o) => {
           if (o instanceof T.Mesh) {
@@ -84,18 +84,30 @@ function human(
 ) {
   if (!j.body) return;
   const stride = running ? Math.sin(time) : 0;
-  j.body.position.y = 0.86 + Math.abs(stride) * 0.047;
-  j.body.rotation.x = running ? 0.17 : 0;
-  j.face.rotation.x = running ? -0.16 : 0;
+  const lean = running ? 0.144 : 0;
+  j.body.rotation.set(lean, 0.123 * stride, 0.025 * stride);
+  j.body.position.y =
+    1.1 + (running ? 0.057 * Math.abs(stride) : 0.004 * Math.sin(time * 2));
+  j.face.rotation.set(-lean - 0.07, -0.12 * stride, 0.022 * Math.cos(time));
   for (const s of [-1, 1]) {
     const swing = stride * s;
-    j["leg" + s].rotation.x = swing * 0.72;
-    j["shin" + s].rotation.x = running
-      ? Math.max(0, Math.cos(time) * s) * 0.97 + 0.1
-      : 0;
-    const arm = j["arm" + s];
-    arm.rotation.x = arms || -swing * 0.61;
-    arm.rotation.z = wave && s === 1 ? 2.45 + 0.36 * Math.sin(time) : s * 0.08;
+    const fold = running ? Math.max(0, Math.cos(time) * s) : 0;
+    j["leg" + s].rotation.x = 0.64 * swing - 0.23 * fold - lean;
+    j["shin" + s].rotation.x = 1.31 * fold + 0.065;
+    j["shoe" + s].rotation.x = -0.42 * swing - 0.09;
+    const arm = j["arm" + s],
+      elbow = j["elbow" + s];
+    const waving = wave && s === 1;
+    arm.rotation.x = arms ? -0.38 : running ? 0.21 - 0.57 * swing : 0.06;
+    arm.rotation.z = waving ? 1.75 : s * (arms ? 0.16 : 0.09);
+    elbow.rotation.x = arms ? -1.16 : running ? -1.14 + 0.24 * swing : -0.25;
+    elbow.rotation.z = waving ? 1.31 + 0.29 * Math.sin(time * 3) : 0;
+    if (s === 1 && j.towel)
+      j.towel.rotation.x =
+        -lean -
+        arm.rotation.x -
+        elbow.rotation.x +
+        (running ? 0.53 + 0.2 * swing : 0);
   }
 }
 
@@ -118,7 +130,7 @@ export function actors(scene: T.Scene) {
     const roll = r.rolling ? 1 - r.rolling / 66 : 0;
     dog.place(
       ready ? offset : x,
-      ready ? 0 : carry ? 1.12 : r.y,
+      ready ? 0 : carry ? 1.09 : r.y,
       ready ? (mobile ? 2.85 : 2.05) : 0,
       ready
         ? -0.54
@@ -133,46 +145,53 @@ export function actors(scene: T.Scene) {
     if (j.spine) {
       const beat = idle || carry || r.y ? 0 : Math.sin(time * 2.7);
       j.spine.position.y =
-        0.57 +
-        0.065 * beat * beat -
+        0.56 +
+        0.031 * beat * beat -
         squash * 0.13 +
         0.11 * Math.sin(roll * Math.PI);
       j.spine.rotation.z = roll * Math.PI * 2;
       j.spine.rotation.x = r.y ? (landing ? 0.23 : -0.21) : squash * 0.29;
       j.head.rotation.z = idle
-        ? 0.16 + 0.08 * Math.sin(time * 2)
+        ? 0.21 + 0.075 * Math.sin(time * 2)
         : 0.035 * beat;
-      j.head.rotation.x = idle ? -0.21 : carry ? -0.32 : 0;
-      j.tail.rotation.z = Math.sin(time * (idle ? 6 : 1.4)) * 0.74;
+      j.head.rotation.x = idle ? -0.315 : carry ? -0.32 : 0;
+      j.tail.rotation.z = Math.sin(time * (idle ? 4 : 1.4)) * 0.4;
       for (const s of [-1, 1]) {
         j["ear" + s].rotation.z = s * (0.08 * beat + 0.08 * Math.sin(time * 2));
         for (const f of [-1, 1]) {
+          const cycle =
+            time * 1.98 + (s < 0 ? 0.65 : 0) + (f < 0 ? Math.PI : 0);
+          const swing = idle || carry || r.y ? 0 : Math.sin(cycle);
+          const flex = idle || carry || r.y ? 0 : Math.max(0, Math.cos(cycle));
+          const wrist = j["wrist" + s + "x" + f];
+          if (wrist)
+            wrist.rotation.x = roll || carry ? f * 0.82 : f * 0.77 * flex;
           j["paw" + s + "x" + f].rotation.x =
             carry || roll
               ? -0.55 * f
               : r.y
                 ? (landing ? -0.76 : 0.54) * f
-                : 0.68 * beat * s * f;
+                : 0.63 * swing - 0.35 * f * flex;
         }
       }
     }
     const gap = r.gap;
     // Keep the pursuit visible beside the dog, never over the next obstacle.
     chaser.place(
-      ready ? offset - 1.85 : caught ? x : r.slavikX * laneWidth + side * 1.1,
+      ready ? offset - 2.03 : caught ? x : r.slavikX * laneWidth + side * 1.1,
       0,
-      ready ? (mobile ? 0.24 : -0.66) : caught ? -1.1 : gap + 0.24,
+      ready ? (mobile ? 0.04 : -0.06) : caught ? -1.1 : gap + 0.24,
       ready ? 0.42 : caught ? 0 : Math.PI,
-      ready ? 1.14 : caught ? 0.97 : 0.81,
+      ready ? 1.19 : caught ? 0.97 : 0.78,
       !carry,
     );
     human(chaser, time * 1.61, !idle, caught ? -1.02 : 0);
     helper.place(
       ready ? offset + 1.85 : carry ? x : r.anyaLane * laneWidth,
       0,
-      ready ? (mobile ? 0.24 : -0.66) : carry ? 0.36 : r.anyaZ,
+      ready ? (mobile ? 0.04 : -0.06) : carry ? 0.46 : r.anyaZ,
       ready ? -0.39 : carry ? Math.PI : 0,
-      ready ? 1.12 : 1,
+      ready ? 1.15 : 1,
       ready || carry || r.anyaZ > -55,
     );
     human(helper, time * 1.6, carry, carry ? -1.05 : 0, !carry);
