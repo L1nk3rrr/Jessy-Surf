@@ -143,6 +143,22 @@ try {
       mobile ? "Touch" : "Keyboard",
       "recovery, capture, restart and clean 300 m passed",
     );
+    if (!mobile) {
+      await page.reload();
+      await advance(0);
+      assert.match(await page.textContent("#record"), /142 м/);
+      for (let i = 0; i < 20; i++) {
+        await click();
+        await advance(0);
+        assert.equal(await score(), "0 м");
+        await advance(6000);
+        assert.equal(await phase(), "caught");
+      }
+      assert.equal(await page.locator("canvas").count(), 1);
+      assert.equal(await page.locator("#foam i").count(), 36);
+      assert.deepEqual(errors, []);
+      console.log("Record reload and 20 restarts passed");
+    }
     await page.close();
   }
 } finally {

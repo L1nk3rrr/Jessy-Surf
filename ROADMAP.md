@@ -28,9 +28,9 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 ## Stage 0 — Browser foundation
 
-- [ ] JS-01. Add Vite, TypeScript, Three.js and scripts for development, tests, production builds and preview. Git setup is complete.
-- [ ] JS-02. Build a three-lane trail, chase camera, contrasting character placeholders and a development frame-time overlay.
-- [ ] JS-03. Preview the production build under a subpath. Configure GitHub Actions for a Pages smoke test.
+- [x] JS-01. Add Vite, TypeScript, Three.js and scripts for development, tests, production builds and preview. Git setup is complete.
+- [x] JS-02. Build a three-lane trail, chase camera, contrasting character placeholders and a development frame-time overlay.
+- [x] JS-03. Preview the production build under a subpath. Configure GitHub Actions for a Pages smoke test.
 
 **Acceptance** — Open the scene on desktop and mobile, rotate the phone and verify the camera aspect ratio and asset paths.
 
@@ -61,7 +61,7 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 ## Stage 4 — Shareable web build
 
-- [ ] JS-14. Add onboarding, automatic pause on tab changes, explicit resume, local records, bubble ending and replay.
+- [x] JS-14. Add onboarding, automatic pause on tab changes, explicit resume, local records, bubble ending and replay.
 - [ ] JS-15. Check mobile Safari and Chrome, desktop, slow loading and 20 restarts. Record devices, browsers, frame times and transfer sizes.
 - [ ] JS-16. Verify tests, build and Pages deployment. Open the link in a private window, play, reload and verify the saved record within that session.
 

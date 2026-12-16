@@ -1,3 +1,5 @@
+import { seeded } from "./course";
+import { record } from "./record";
 import { createScene } from "./scene";
 import { Run, step, type Action } from "./game";
 import anya from "../design/characters/anya.json";
@@ -19,10 +21,26 @@ const charge = document.querySelector<HTMLElement>("#charge")!;
 const label = charge.querySelector("b")!;
 const paws = charge.querySelectorAll("svg");
 const mudHint = document.querySelector("#mudHint")!;
-let run = new Run();
+const best = document.querySelector("#record")!;
+const foam = document.querySelector("#foam")!;
+for (let i = 0; i < 36; i++) {
+  const bubble = document.createElement("i");
+  bubble.style.left = ((i * 37) % 105) - 5 + "%";
+  bubble.style.width = 32 + ((i * 43) % 105) + "px";
+  bubble.style.animationDelay = -(i * 0.31) + "s";
+  foam.append(bubble);
+}
+const query = new URLSearchParams(location.search);
+const newRun = () =>
+  new Run(query.has("seed") ? seeded(Number(query.get("seed"))) : undefined);
+let run = newRun();
 function update() {
   const phase = run.phase;
   document.body.dataset.phase = phase;
+  const metres = Math.floor(run.distance + 1e-8);
+  const high = record(phase === "caught" ? metres : 0);
+  best.textContent =
+    (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
   if (phase === "caught")
     mudHint.textContent = "Перекатів у ліпешках: " + run.mudRolls;
   if (phase === "paused") mudHint.textContent = "3 лапки захищають від удару";
@@ -34,7 +52,7 @@ function update() {
   }[phase];
   button.ariaLabel = phase === "running" ? "Пауза" : button.textContent;
   title.textContent = {
-    ready: "Втеча від Славіка",
+    ready: "Втікай, Джессі!",
     paused: "Пауза",
     caught: "Час купатися!",
     running: "",
@@ -42,7 +60,7 @@ function update() {
 }
 function toggle() {
   start = undefined;
-  if (run.phase === "caught") run = new Run();
+  if (run.phase === "caught") run = newRun();
   run.phase = run.phase === "running" ? "paused" : "running";
   update();
 }
@@ -143,8 +161,11 @@ function frame(now: number) {
   if (message.textContent !== info) message.textContent = info;
   const score = Math.floor(run.distance + 1e-8) + " м";
   if (meters.textContent !== score) meters.textContent = score;
-  if (import.meta.env.DEV && ++frames >= 30) {
-    perf.textContent = ((now - sample) / frames).toFixed(1) + " ms";
+  if (++frames >= 60) {
+    if (run.phase === "running" && (now - sample) / frames > 23)
+      view.reduceResolution();
+    if (import.meta.env.DEV)
+      perf.textContent = ((now - sample) / frames).toFixed(1) + " ms";
     frames = 0;
     sample = now;
   }

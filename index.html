@@ -30,6 +30,7 @@
   </head>
   <body>
     <canvas aria-label="Jessie Surf"></canvas>
+    <div id="foam" aria-hidden="true"></div>
     <header>
       <h1>
         <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -55,10 +56,11 @@
     <div id="message" role="status"></div>
     <section>
       <h2></h2>
-      <div class="legend">
-        <span>Джессі</span><span>Славік</span><span>Аня</span>
-      </div>
-      <p id="mudHint">↓ Перекат у ліпешці<br />3 лапки захищають від удару</p>
+      <div id="record"></div>
+      <p id="mudHint">
+        Качайся в ліпешках і тікай від Славіка!<br />Збери три лапки для
+        захисту.
+      </p>
       <button type="button">Старт</button>
       <small>← → смуга　 ↑ стрибок　 ↓ перекат</small>
       <small class="touch">Свайпни вбік, угору або вниз</small>

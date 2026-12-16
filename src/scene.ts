@@ -11,6 +11,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 85);
   camera.position.set(0, 5.2, 8.6);
   camera.lookAt(0, 1.1, -3);
+  let limit = 1.6;
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.fov = Math.max(
@@ -18,7 +19,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       (360 / Math.PI) * Math.atan(0.46 / camera.aspect),
     );
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, limit));
     renderer.setSize(innerWidth, innerHeight);
   }
   resize();
@@ -156,6 +157,12 @@ export function createScene(canvas: HTMLCanvasElement) {
   );
   const previous = templates.map(() => 0);
   return {
+    reduceResolution() {
+      if (renderer.getPixelRatio() > 0.85) {
+        limit = Math.max(0.85, renderer.getPixelRatio() - 0.25);
+        resize();
+      }
+    },
     marker,
     mud: mudEffects(scene),
     draw(distance: number, lane: number, rows: Row[]) {
