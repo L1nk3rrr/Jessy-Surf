@@ -1,0 +1,27 @@
+{
+  "id": "anya",
+  "displayName": "Anya",
+  "role": "helper",
+  "placeholder": { "shape": "capsule", "color": "#AD52CF" },
+  "model": null,
+  "visualTargets": {
+    "hair": "Very long, straight brown hair with lighter ends",
+    "outfit": "Black long-sleeve top, white tiered skirt and white trainers",
+    "gesture": "Wave towards Jessie, then crouch with both arms open."
+  },
+  "encounter": {
+    "intervalSeconds": [35, 65],
+    "minimumNoticeSeconds": 3,
+    "trigger": "sameLaneContact",
+    "passenger": "jessie",
+    "mode": "carrySprint",
+    "durationSeconds": 4,
+    "speedMultiplier": 1.5,
+    "clearExitSeconds": 2
+  },
+  "animationBriefs": {
+    "pickup": "Support Jessie's chest and hindquarters with both arms.",
+    "carrySprint": "Run with Jessie across the torso, ears visible beside the shoulder.",
+    "release": "Slow down, lower Jessie onto all four paws and step aside."
+  }
+}
