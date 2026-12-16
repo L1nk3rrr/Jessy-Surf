@@ -1,46 +1,154 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Trail, createCourse, seeded, exits } from "../src/course.ts";
+import {
+  Trail,
+  createCourse,
+  seeded,
+  exits,
+  patterns,
+  tier,
+  isWall,
+  type Row,
+} from "../src/course.ts";
 import { Run, step } from "../src/game.ts";
 
-test("1,000 seeds keep routes open across speed tiers", () => {
+test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
   for (let seed = 0; seed < 1000; seed++) {
     const random = seeded(seed),
       trail = new Trail(),
       row = createCourse()[0];
-    let lanes = [0];
-    for (let i = 0; i < 100; i++) {
+    let lanes = [-1, 0, 1];
+    while (trail.last < 10000) {
       const before = trail.last;
       trail.next(row, random);
-      lanes = exits(row, lanes, (row.at - before - 2) / [10, 13, 16][i % 3]);
-      assert.ok(lanes.length, "seed " + seed + " row " + i);
+      const time = (row.at - before - 2) / 20;
+      for (const lane of lanes) {
+        assert.ok(
+          exits(row, [lane], time).length,
+          "seed " + seed + " at " + row.at + " from " + lane,
+        );
+      }
+      lanes = exits(row, lanes, time);
     }
   }
 });
-test("ten minutes at real simulation cadence with fixed pools", () => {
-  const r = new Run(seeded(123));
+
+// An independent player uses real controls and collisions instead of the
+// generator's exit function. No shields, no perfectly timed frame inputs.
+function replay(seed: number, boost: boolean) {
+  const r = new Run(seeded(seed));
   r.phase = "running";
+  const lateMud = new Set<number>();
   const pool = new Set([...r.rows, ...r.patches]);
-  for (let t = 0; t < 600 / step; t++) {
-    const next = r.rows.find(
-      (row) =>
-        !row.skipped &&
-        row.at - r.distance > 0 &&
-        row.at - r.distance < r.pace * 1.1,
-    );
-    if (next) {
-      const open = [-1, 0, 1].find(
-        (l) => !next.items.some((o) => o.lane === l),
-      );
-      if (open !== undefined && r.lane !== open)
-        r.act(open < r.lane ? "left" : "right");
-      if (open === undefined && next.at - r.distance < r.pace * 0.37)
-        r.act("jump");
+  let target: Row | undefined,
+    lane = 0,
+    reactAt = 0,
+    sent = false;
+  for (let t = 0; t < 1200 / step && r.distance < 10500; t++) {
+    if (boost) r.rainbow = 100;
+    if (!target || target.skipped || target.at < r.distance - 1) {
+      target = undefined;
+      for (const row of r.rows) {
+        if (
+          !row.skipped &&
+          row.at > r.distance + 1 &&
+          (!target || row.at < target.at)
+        )
+          target = row;
+      }
+      reactAt = t + Math.round(0.3 / step);
+      sent = false;
+      if (target) {
+        const choices = [-1, 0, 1].filter(
+          (l) =>
+            !target!.items.some(
+              (o) =>
+                o.lane === l && (o.kind === "monster" || o.kind === "tall"),
+            ),
+        );
+        lane = choices.sort(
+          (a, b) => Math.abs(a - r.lane) - Math.abs(b - r.lane),
+        )[0];
+      }
+    }
+    if (target && t >= reactAt && !r.carry && !r.flying) {
+      if (r.lane !== lane && r.x === r.lane)
+        r.act(lane < r.lane ? "left" : "right");
+      const kind = target.items.find((o) => o.lane === lane)?.kind;
+      if (
+        !sent &&
+        kind &&
+        (target.at - r.distance) / (r.pace * r.speedFactor) <
+          (kind === "beam" ? 0.26 : 0.35)
+      ) {
+        r.act(kind === "beam" ? "slide" : "jump");
+        sent = true;
+      }
     }
     r.tick();
-    assert.equal(r.phase, "running", "at " + r.distance);
+    if (r.distance >= 5000 && r.distance <= 10000 && !r.carry && !r.flying)
+      for (const patch of r.patches)
+        if (!patch.skipped && Math.abs(patch.at - r.distance) < 0.2)
+          lateMud.add(patch.at);
+    if (r.danger || r.phase !== "running")
+      assert.fail(
+        "seed " +
+          seed +
+          " boost " +
+          boost +
+          " at " +
+          r.distance +
+          " lane " +
+          r.x +
+          " y " +
+          r.y +
+          " " +
+          JSON.stringify(target),
+      );
   }
-  assert.equal(r.pace, 16);
-  assert.ok(r.distance > 9000);
+  assert.ok(lateMud.size >= 3, "Reserve mud for a late shield");
+  assert.ok(r.distance >= 10500);
   assert.ok([...r.rows, ...r.patches].every((o) => pool.has(o)));
+}
+test("real input replay beyond 10 km with and without continuous rainbow", () => {
+  for (let seed = 0; seed < 32; seed++)
+    for (const boost of [false, true]) replay(seed, boost);
+});
+test("late sections are denser, varied and reserve takeoff and landing space", () => {
+  const trail = new Trail(),
+    random = seeded(81),
+    row = createCourse()[0];
+  const data = Array.from({ length: 6 }, () => ({
+    length: 0,
+    count: 0,
+    types: new Set<number>(),
+  }));
+  let flight = false;
+  while (trail.last < 12000) {
+    const level = tier(trail.last);
+    const gap = trail.next(row, random);
+    if (flight || isWall(row)) assert.ok(gap >= 43);
+    flight = isWall(row);
+    data[level].count++;
+    data[level].length += gap;
+    data[level].types.add(row.pattern);
+  }
+  for (const level of [4, 5]) {
+    assert.ok(data[level].types.size >= 12);
+    assert.ok(data[level].length / data[level].count < 25);
+  }
+  assert.ok(data[0].length / data[0].count > 32);
+});
+test("overhead panels require a timed slide, jumping hits them", () => {
+  const gate = patterns.find(
+    (p) => p.items.length === 3 && p.items.every((i) => i.kind === "beam"),
+  )!;
+  for (const action of ["jump", "slide"] as const) {
+    const r = new Run(seeded(1));
+    r.phase = "running";
+    Object.assign(r.rows[0], gate, { at: 2.6 });
+    r.act(action);
+    for (let i = 0; i < 50; i++) r.tick();
+    assert.equal(r.danger > 0, action === "jump");
+  }
 });

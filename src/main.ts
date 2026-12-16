@@ -26,16 +26,24 @@ for (let i = 0; i < 36; i++) {
   foam.append(bubble);
 }
 const query = new URLSearchParams(location.search);
+const practice = query.get("practice") === "5000";
 const newRun = () =>
-  new Run(query.has("seed") ? seeded(Number(query.get("seed"))) : undefined);
+  new Run(
+    query.has("seed") ? seeded(Number(query.get("seed"))) : undefined,
+    practice,
+  );
 let run = newRun();
 function update() {
   const phase = run.phase;
   document.body.dataset.phase = phase;
   const metres = Math.floor(run.distance + 1e-8);
-  const high = record(phase === "caught" ? metres : 0);
+  const high = record(!practice && phase === "caught" ? metres : 0);
   best.textContent =
     (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
+  if (practice) {
+    best.textContent = "Тренування • без рекорду";
+    if (phase === "ready") mudHint.textContent = "Синя планка — ковзай ↓ · Колода — стрибай ↑";
+  }
   if (phase === "caught")
     mudHint.textContent =
       Math.floor(run.points) +
@@ -52,7 +60,7 @@ function update() {
   }[phase];
   button.ariaLabel = phase === "running" ? "Пауза" : button.textContent;
   title.textContent = {
-    ready: "Втікай, Джессі!",
+    ready: practice ? "Старт з 5 км" : "Втікай, Джессі!",
     paused: "Пауза",
     caught: "Час купатися!",
     running: "",
@@ -183,6 +191,17 @@ function hint(r: Run) {
     )
   )
     return "Кісточка дає політ!";
+  if (
+    r.distance < 1600 &&
+    r.rows.some(
+      (row) =>
+        !row.skipped &&
+        row.at - r.distance > 0 &&
+        row.at - r.distance < 22 &&
+        row.items.every((i) => i.kind === "beam"),
+    )
+  )
+    return "↓ Ковзай під планкою";
   if (r.rainbow) return "Веселка • швидкість +25%";
   if (r.distance < 13 && !r.mudSlides) return "↓ Ковзай у багнюці";
   if (r.distance < 20) return "↑ Перестрибни колоду";

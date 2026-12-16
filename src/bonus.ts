@@ -32,30 +32,45 @@ export function bonus(scene: T.Scene) {
     return sprite;
   });
   // Camera-facing half rainbow. No lower arc or rotating halo around Jessie.
-  const canvas=document.createElement("canvas")
-  canvas.width=320;canvas.height=176
-  const ctx=canvas.getContext("2d")!
-  const colors=["#ff414c","#ff8828","#ffdb37","#47d575","#27bfff","#4660eb","#ae4bde"]
-  ctx.lineWidth=14
-  colors.forEach((color,i)=>{
-    ctx.strokeStyle=color
-    ctx.beginPath()
-    ctx.arc(160,150,139-i*13,Math.PI,2*Math.PI)
-    ctx.stroke()
-  })
-  for(const x of [59,261]){
-    ctx.fillStyle="#fff"
-    for(const [dx,dy,r] of [[-30,0,20],[0,-9,29],[30,0,20]]){
-      ctx.beginPath()
-      ctx.arc(x+dx,149+dy,r,0,Math.PI*2)
-      ctx.fill()
+  const canvas = document.createElement("canvas");
+  canvas.width = 320;
+  canvas.height = 176;
+  const ctx = canvas.getContext("2d")!;
+  const colors = [
+    "#ff414c",
+    "#ff8828",
+    "#ffdb37",
+    "#47d575",
+    "#27bfff",
+    "#4660eb",
+    "#ae4bde",
+  ];
+  ctx.lineWidth = 14;
+  colors.forEach((color, i) => {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(160, 150, 139 - i * 13, Math.PI, 2 * Math.PI);
+    ctx.stroke();
+  });
+  for (const x of [59, 261]) {
+    ctx.fillStyle = "#fff";
+    for (const [dx, dy, r] of [
+      [-30, 0, 20],
+      [0, -9, 29],
+      [30, 0, 20],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(x + dx, 149 + dy, r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-  const archMap=new T.CanvasTexture(canvas)
-  archMap.colorSpace=T.SRGBColorSpace
-  const rainbow=new T.Sprite(new T.SpriteMaterial({map:archMap,depthWrite:false}))
-  rainbow.scale.set(1.28,.704,1)
-  scene.add(rainbow)
+  const archMap = new T.CanvasTexture(canvas);
+  archMap.colorSpace = T.SRGBColorSpace;
+  const rainbow = new T.Sprite(
+    new T.SpriteMaterial({ map: archMap, depthWrite: false }),
+  );
+  rainbow.scale.set(1.28, 0.704, 1);
+  scene.add(rainbow);
   return (run: Run) => {
     let used = 0;
     for (const row of run.rows) {
@@ -76,7 +91,11 @@ export function bonus(scene: T.Scene) {
       }
     }
     for (let i = used; i < pool.length; i++) pool[i].visible = false;
-    rainbow.visible=run.rainbow>0
-    rainbow.position.set(run.x*laneWidth+1.08,run.y+1.56+(run.carry?1.09:0)-run.slideDepth*.25,0.65)
-  }
+    rainbow.visible = run.rainbow > 0;
+    rainbow.position.set(
+      run.x * laneWidth + 1.08,
+      run.y + 1.56 + (run.carry ? 1.09 : 0) - run.slideDepth * 0.25,
+      0.65,
+    );
+  };
 }

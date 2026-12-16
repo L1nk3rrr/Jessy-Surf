@@ -88,9 +88,18 @@ export class Run {
   get pace() {
     return Math.min(maxSpeed, speed + Math.max(0, this.elapsed - 30) * 0.1);
   }
-  constructor(random = seeded(Math.floor(Math.random() * 4294967296))) {
+  constructor(
+    random = seeded(Math.floor(Math.random() * 4294967296)),
+    practice = false,
+  ) {
     this.random = random;
+    if (practice) {
+      this.distance = 5000;
+      this.elapsed = 90;
+      this.trail.last = this.distance + 12;
+    }
     this.schedule();
+    if (practice) this.updateCourse();
   }
 
   private schedule() {
@@ -212,9 +221,10 @@ export class Run {
     }
     for (const row of this.rows) {
       if (row.at < this.distance - 8) {
-        this.trail.next(row, this.random);
+        const gap = this.trail.next(row, this.random);
         const patch = this.patches.find((p) => p.at < this.distance - 8);
         if (
+          gap >= 30 &&
           patch &&
           !isWall(row) &&
           !this.rows.some(
@@ -279,7 +289,8 @@ export class Run {
       }
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
         continue;
-      if (!touches(row, this.distance, this.x, this.y)) continue;
+      if (!touches(row, this.distance, this.x, this.y, this.slideDepth))
+        continue;
       row.hit = true;
       const monster = row.items.find(
         (o) => o.kind === "monster" && Math.abs(o.lane - this.x) < 0.55,

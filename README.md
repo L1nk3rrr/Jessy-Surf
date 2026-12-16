@@ -43,3 +43,9 @@ Run `npm run models` to regenerate the GLB files from the local geometry definit
 Pass through a bone gate on any lane to fly over a stacked wall of logs. Steer sideways in flight to collect 💩. Each pickup adds one score multiplier tier up to ×5 and refreshes a four-second 25% speed boost. The best distance still tracks actual metres. Blue ponds slow Jessie briefly. Jump or change lanes to avoid them. The purple monster blocks even a jumping Jessie. Move away from its raised fist.
 
 See [the gameplay handoff](docs/handoffs/10-trail-encounters.md) for the first route and regression checks.
+
+## Advanced routes
+
+Slide under blue panels with Down or a downward swipe. Watch for forks where you can jump on one side or slide toward a pickup on the other. The small rainbow beside Jessie shows that her speed boost is active.
+
+[Practice at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=66) without changing your best distance. Start left, return to the middle to slide, then move right. Remove the seed for a fresh route. See the [route generation handoff](docs/handoffs/11-trap-sequences.md).

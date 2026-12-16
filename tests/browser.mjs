@@ -215,6 +215,28 @@ try {
     console.log(
       "Pond, monster, bone flight, rainbow pickup path and landing passed",
     );
+    target.searchParams.set("practice", "5000");
+    target.searchParams.set("seed", "66");
+    await page.goto(target.href);
+    if (!url.includes("markers"))
+      await page.waitForSelector("body[data-jessie=loaded]");
+    await advance(0);
+    await click();
+    await advance(550);
+    await move("Left");
+    await advance(2050);
+    await move("Right");
+    await advance(530);
+    await screenshot("late");
+    await advance(350);
+    await move("Down");
+    await advance(500);
+    await move("Right");
+    await advance(1300);
+    assert.equal(await phase(), "running");
+    assert.doesNotMatch(await page.textContent("#message"), /Славік/);
+    assert.match(await score(), /5084/);
+    assert.deepEqual(errors, []);
     await page.close();
   }
 } finally {

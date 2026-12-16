@@ -8,6 +8,7 @@ import {
   isWall,
   approachBone,
   bounds,
+  patterns,
   createCourse,
   laneWidth,
   type Row,
@@ -119,7 +120,24 @@ export function createScene(canvas: HTMLCanvasElement) {
     pond.add(ripple);
   }
   const troll = monster();
-  const templates = createCourse().map((row) => {
+  const beam = new T.Group();
+  const board = new T.Mesh(
+    new T.BoxGeometry(2.35, 0.76, 0.5),
+    new T.MeshStandardMaterial({ color: 0x146791 }),
+  );
+  board.position.y = 1.61;
+  board.castShadow = true;
+  beam.add(board);
+  const yellow = new T.MeshBasicMaterial({ color: 0xffe259 });
+  for (const side of [-1, 1]) {
+    const post = new T.Mesh(new T.BoxGeometry(0.115, 2.1, 0.18), bark);
+    post.position.set(side * 1.11, 1.05, 0);
+    const arrow = new T.Mesh(new T.BoxGeometry(0.66, 0.16, 0.08), yellow);
+    arrow.position.set(side * 0.24, 1.6, 0.27);
+    arrow.rotation.z = side * 0.62;
+    beam.add(post, arrow);
+  }
+  const templates = patterns.map((row) => {
     const group = new T.Group();
     const water = pondLane(row);
     if (water !== null) {
@@ -129,6 +147,12 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
     for (const { lane, kind } of row.items) {
       const size = bounds[kind];
+      if (kind === "beam") {
+        const gate = beam.clone();
+        gate.position.x = lane * laneWidth;
+        group.add(gate);
+        continue;
+      }
       if (kind === "monster") {
         const m = troll.clone();
         m.position.x = lane * laneWidth;
@@ -167,15 +191,12 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
     return group;
   });
-  const obstacles = templates.map(() =>
-    templates.map((t) => {
-      const group = t.clone();
-      group.visible = false;
-      scene.add(group);
-      return group;
-    }),
-  );
-  const previous = templates.map(() => 0);
+  // One render slot per live row. Templates share geometry and materials.
+  const obstacles = createCourse().map((_, i) => {
+    const mesh = templates[i].clone();
+    scene.add(mesh);
+    return { mesh, index: i };
+  });
   return {
     reduceResolution() {
       if (renderer.getPixelRatio() <= 1 && renderer.shadowMap.enabled) {
@@ -197,9 +218,14 @@ export function createScene(canvas: HTMLCanvasElement) {
     draw(distance: number, lane: number, rows: Row[], lift: number) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
-          group = obstacles[i][row.pattern];
-        obstacles[i][previous[i]].visible = false;
-        previous[i] = row.pattern;
+          slot = obstacles[i];
+        if (slot.index !== row.pattern) {
+          scene.remove(slot.mesh);
+          slot.mesh = templates[row.pattern].clone();
+          slot.index = row.pattern;
+          scene.add(slot.mesh);
+        }
+        const group = slot.mesh;
         const z = distance - row.at;
         gates[i].visible =
           isWall(row) && !row.skipped && !row.launched && z > -70 && z < 0;
