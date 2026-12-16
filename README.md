@@ -10,3 +10,8 @@ The project is in planning. The first playable build will use simple shapes, key
 - Write documentation, commit messages and milestone handoffs in English.
 - At each milestone, record completed work, verification, pending decisions and the next task in `docs/handoffs/`.
 - Keep personal reference photos, videos and credentials out of version control.
+
+## Project documents
+
+- [Roadmap and acceptance criteria](ROADMAP.md)
+- [Planning handoff](docs/handoffs/00-planning.md)
