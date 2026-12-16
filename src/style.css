@@ -290,6 +290,24 @@ h1 {
   color: #fffdf0;
   filter: drop-shadow(0 2px 3px #102e25a6);
 }
-#points{position:fixed;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);border-radius:24px;padding:8px 18px;font-weight:800;white-space:pre;color:white;background:#143f38e8;pointer-events:none;font-variant-numeric:tabular-nums}
-#points.lit{background:linear-gradient(115deg,#902b55,#7336ba,#175890,#006d61);box-shadow:0 0 0 2px #fff5b0}
-body:not([data-phase=running]) #points{display:none}
+#points {
+  position: fixed;
+  left: 50%;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  border-radius: 24px;
+  padding: 8px 18px;
+  font-weight: 800;
+  white-space: pre;
+  color: white;
+  background: #143f38e8;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#points.lit {
+  background: linear-gradient(115deg, #902b55, #7336ba, #175890, #006d61);
+  box-shadow: 0 0 0 2px #fff5b0;
+}
+body:not([data-phase="running"]) #points {
+  display: none;
+}

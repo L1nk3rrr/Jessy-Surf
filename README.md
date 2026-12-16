@@ -1,6 +1,6 @@
 # Jessie Surf
 
-Jessie Surf is a browser-based 3D endless runner. Help Jessie dodge bushes, jump over logs and roll in cow pats as Slavik chases her down a park trail with a towel.
+Jessie Surf is a browser-based 3D endless runner. Help Jessie dodge bushes, jump over logs and slide through mud as Slavik chases her down a park trail with a towel.
 
 [Play Jessie Surf](https://l1nk3rrr.github.io/Jessy-Surf/) with keyboard controls or touch gestures.
 
@@ -22,18 +22,24 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Je
 
 ## First playable run
 
-Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to roll or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet the purple marker for a carry sprint.
+Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to slide or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet Anya for a carry sprint.
 
 With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the Stage 1 handoff](docs/handoffs/03-stage-one.md).
 
 ## Mud shield
 
-Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful rolls fill the paw meter. The turquoise shield absorbs one obstacle hit. Passing a patch without rolling is safe.
+Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful slides fill the paw meter. The turquoise shield absorbs one obstacle hit. Passing a patch without sliding is safe.
 
-For a quick test, roll in the middle at 12 m and 42 m, jump over the log and low bush between pickups, then roll on the right at 73 m. See the [Stage 2 handoff](docs/handoffs/04-mud-shield.md).
+For a quick test, slide in the middle at 12 m and 42 m, jump over the log and low bush between pickups, then slide on the right at 73 m. See the [Stage 2 handoff](docs/handoffs/04-mud-shield.md).
 
 ## Release checks
 
 The first 300 m teach the controls. The course then varies and accelerates up to 16 m/s. Append `?seed=1975` to reproduce the browser scenario or `?seed=1975&markers` to replay it with primitive markers. The best distance stays in this browser.
 
 Run `npm run models` to regenerate the GLB files from the local geometry definitions. The original photos and video are not required. Run `npm run test:browser` against a running preview, or set GAME_URL to the deployed site. See [the character handoff](docs/handoffs/07-characters.md).
+
+## Flight and trail encounters
+
+Pass through a bone gate on any lane to fly over a stacked wall of logs. Steer sideways in flight to collect 💩. Each pickup adds one score multiplier tier up to ×5 and refreshes a four-second 25% speed boost. The best distance still tracks actual metres. Blue ponds slow Jessie briefly. Jump or change lanes to avoid them. The purple monster blocks even a jumping Jessie. Move away from its raised fist.
+
+See [the gameplay handoff](docs/handoffs/10-trail-encounters.md) for the first route and regression checks.

@@ -6,7 +6,7 @@ import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
 const view = createScene(canvas);
-const points=document.querySelector("#points")!;
+const points = document.querySelector("#points")!;
 const perf = document.querySelector("#perf")!;
 const button = document.querySelector("button")!;
 const meters = document.querySelector("#meters")!;
@@ -37,7 +37,12 @@ function update() {
   best.textContent =
     (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
   if (phase === "caught")
-    mudHint.textContent = Math.floor(run.points)+" очок · 💩 "+run.snacks+" · Ковзань: " + run.mudSlides;
+    mudHint.textContent =
+      Math.floor(run.points) +
+      " очок · 💩 " +
+      run.snacks +
+      " · Ковзань: " +
+      run.mudSlides;
   if (phase === "paused") mudHint.textContent = "3 лапки захищають від удару";
   button.textContent = {
     ready: "Старт ▶",
@@ -126,35 +131,23 @@ function frame(now: number) {
   if (document.body.dataset.phase !== run.phase) update();
   view.actors(run, now);
   view.mud(run);
-  view.bonus(run)
-  const total=Math.floor(run.points+1e-8)+" оч.  ·  💩 "+run.snacks+"  ×"+run.multiplier
-  if(points.textContent!==total)points.textContent=total
-  points.classList.toggle("lit",run.rainbow>0)
+  view.bonus(run);
+  const total =
+    Math.floor(run.points + 1e-8) +
+    " оч.  ·  💩 " +
+    run.snacks +
+    "  ×" +
+    run.multiplier +
+    (run.rainbow ? " • " + Math.ceil(run.rainbow * step) + " с" : "");
+  if (points.textContent !== total) points.textContent = total;
+  points.classList.toggle("lit", run.rainbow > 0);
   if (charge.dataset.charges !== String(run.charges)) {
     charge.dataset.charges = String(run.charges);
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
-  view.draw(run.distance, run.x, run.rows,run.flying?run.y:0);
-  const info = run.slow?"Вода • швидкість −40%":run.flying?"Політ • збирай 💩":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
-    ? "Щит поглинув удар!"
-    : run.splash && run.shielded
-      ? "Брудна Джессі!"
-      : run.distance < 13 && !run.mudSlides
-        ? "↓ Ковзай у багнюці"
-        : run.carry
-          ? "Аня • ×1,5"
-          : run.anyaZ > -50
-            ? "Аня • " + ["ліворуч", "по центру", "праворуч"][run.anyaLane + 1]
-            : run.danger
-              ? "Славік поруч!"
-              : run.distance < 20
-                ? "↑ Перестрибни колоду"
-                : run.distance >= 36 && run.distance < 53
-                  ? "↑ Перестрибни низький кущ"
-                  : run.distance >= 66 && run.distance < 84
-                    ? "← Обійди високий кущ →"
-                    : "";
+  view.draw(run.distance, run.x, run.rows, run.flying ? run.y : 0);
+  const info = hint(run);
   if (message.textContent !== info) message.textContent = info;
   const score = Math.floor(run.distance + 1e-8) + " м";
   if (meters.textContent !== score) meters.textContent = score;
@@ -169,3 +162,32 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+function hint(r: Run) {
+  if (r.shieldBreak) return "Щит поглинув удар!";
+  if (r.carry) return "Аня • ×1,5";
+  if (r.flying) return "Політ • збирай 💩";
+  if (r.slow) return "Вода • швидкість −40%";
+  if (r.anyaZ > -50)
+    return "Аня • " + ["ліворуч", "по центру", "праворуч"][r.anyaLane + 1];
+  if (r.splash && r.shielded) return "Брудна Джессі!";
+  if (r.danger) return "Славік поруч!";
+  if (
+    r.rows.some(
+      (row) =>
+        isWall(row) &&
+        !row.skipped &&
+        !row.launched &&
+        row.at - r.distance < 36 &&
+        row.at > r.distance,
+    )
+  )
+    return "Кісточка дає політ!";
+  if (r.rainbow) return "Веселка • швидкість +25%";
+  if (r.distance < 13 && !r.mudSlides) return "↓ Ковзай у багнюці";
+  if (r.distance < 20) return "↑ Перестрибни колоду";
+  if (r.distance >= 28 && r.distance < 40) return "💩 дає очки й прискорення";
+  if (r.distance >= 40 && r.distance < 53) return "↑ Перестрибни низький кущ";
+  if (r.distance >= 66 && r.distance < 84) return "← Обійди дулю →";
+  return "";
+}

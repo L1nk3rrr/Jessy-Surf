@@ -3,7 +3,8 @@ export const speed = 10;
 
 // Gameplay sizes in metres. Rendering can change independently of these bounds.
 export const bounds = {
-  wall:{width:2.4,height:2.65,depth:1.2},
+  monster: { width: 1.98, height: 3, depth: 1.32 },
+  wall: { width: 2.4, height: 2.65, depth: 1.2 },
   log: { width: 1.94, height: 0.64, depth: 0.64 },
   low: { width: 1.84, height: 0.86, depth: 1.12 },
   tall: { width: 1.98, height: 2.35, depth: 1.32 },
@@ -15,7 +16,9 @@ function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
     items: items.map(([lane, kind]) => ({ lane, kind })),
-    wet:false,eaten:0,launched:false,
+    wet: false,
+    eaten: 0,
+    launched: false,
     pattern: 0,
     hit: false,
     skipped: false,
@@ -26,11 +29,11 @@ export function createCourse() {
   return [
     row(25, [0, "log"]),
     row(57, [0, "low"]),
-    row(88, [0, "tall"]),
-    row(115, [-1, "tall"], [0, "log"]),
+    row(88, [0, "monster"]),
+    row(115, [-1, "monster"], [0, "log"]),
     row(143, [0, "tall"], [1, "log"]),
     row(171, [-1, "wall"], [0, "wall"], [1, "wall"]),
-    row(200, [-1, "tall"], [1, "tall"]),
+    row(200, [-1, "tall"], [1, "monster"]),
     row(227, [-1, "log"], [0, "low"]),
     row(251, [0, "tall"], [1, "tall"]),
     row(278, [-1, "log"]),
@@ -92,7 +95,7 @@ const patterns = createCourse();
 export function exits(row: Row, entries: number[], seconds: number) {
   return [-1, 0, 1].filter((lane) => {
     const item = row.items.find((o) => o.lane === lane);
-    if (item?.kind === "tall") return false;
+    if (item?.kind === "tall" || item?.kind === "monster") return false;
     // Allow landing, reaction, two lane moves and jump preparation.
     return entries.some(
       (from) =>
@@ -118,7 +121,9 @@ export class Trail {
       row.items = patterns[index].items;
       row.pattern = index;
       row.at = this.last += gap;
-      row.wet=false;row.eaten=0;row.launched=row.skipped = row.hit = false;
+      row.wet = false;
+      row.eaten = 0;
+      row.launched = row.skipped = row.hit = false;
       return;
     }
     row.at = this.last += gap;
@@ -127,27 +132,36 @@ export class Trail {
   }
 }
 
-export const approachBone=16
-export const descent=18
-export const altitude=3.45
-export const isWall=(row:Row)=>row.items[0]?.kind==="wall"
+export const approachBone = 16;
+export const descent = 18;
+export const altitude = 3.45;
+export const isWall = (row: Row) => row.items[0]?.kind === "wall";
 
-export const airTrail=[{offset:-8,lane:-1},{offset:0,lane:0},{offset:8,lane:-1}]
-const left=[{offset:-12,lane:-1}]
-const right=[{offset:-12,lane:1}]
-const empty:typeof left=[]
-export function treats(row:Row){
- if(isWall(row))return airTrail
- if(row.pattern===1||row.pattern===3)return left
- if(row.pattern===6)return right
- return empty
+export const airTrail = [
+  { offset: -8, lane: -1 },
+  { offset: 0, lane: 0 },
+  { offset: 8, lane: -1 },
+];
+const left = [{ offset: -12, lane: -1 }];
+const right = [{ offset: -12, lane: 1 }];
+const empty: typeof left = [];
+export function treats(row: Row) {
+  if (isWall(row)) return airTrail;
+  if (row.pattern === 1 || row.pattern === 3) return left;
+  if (row.pattern === 6) return right;
+  return empty;
 }
 
-export function pondLane(row:Row){
- switch(row.pattern){
- case 0:return 1
- case 1:case 4:return -1
- case 9:return 0
- default:return null
- }
+export function pondLane(row: Row) {
+  switch (row.pattern) {
+    case 0:
+      return 1;
+    case 1:
+    case 4:
+      return -1;
+    case 9:
+      return 0;
+    default:
+      return null;
+  }
 }

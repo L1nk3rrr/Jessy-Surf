@@ -145,12 +145,15 @@ export function actors(scene: T.Scene) {
     if (j.spine) {
       const beat = idle || carry || r.y ? 0 : Math.sin(time * 2.7);
       j.spine.position.y =
-        0.56 +
-        0.031 * beat * beat -
-        squash * 0.13 -
-        0.19 * slide;
+        0.56 + 0.031 * beat * beat - squash * 0.13 - 0.19 * slide;
       j.spine.rotation.z = 0;
-      j.spine.rotation.x = r.flying?-.08:r.y ? (landing ? 0.23 : -0.21) : squash * 0.29 + slide * 0.085;
+      j.spine.rotation.x = r.flying
+        ? -0.08
+        : r.y
+          ? landing
+            ? 0.23
+            : -0.21
+          : squash * 0.29 + slide * 0.085;
       j.head.rotation.z = idle
         ? 0.21 + 0.075 * Math.sin(time * 2)
         : 0.035 * beat;
@@ -165,13 +168,18 @@ export function actors(scene: T.Scene) {
           const flex = idle || carry || r.y ? 0 : Math.max(0, Math.cos(cycle));
           const wrist = j["wrist" + s + "x" + f];
           if (wrist)
-            wrist.rotation.x = carry ? f * 0.82 : f * (0.77 * flex * (1-slide) + 0.23 * slide);
-          j["paw" + s + "x" + f].rotation.x =
-            r.flying ? -1.18*f : slide ? -1.32 * f * slide : carry
-              ? -0.55 * f
-              : r.y
-                ? (landing ? -0.76 : 0.54) * f
-                : 0.63 * swing - 0.35 * f * flex;
+            wrist.rotation.x = carry
+              ? f * 0.82
+              : f * (0.77 * flex * (1 - slide) + 0.23 * slide);
+          j["paw" + s + "x" + f].rotation.x = r.flying
+            ? -1.18 * f
+            : slide
+              ? -1.32 * f * slide
+              : carry
+                ? -0.55 * f
+                : r.y
+                  ? (landing ? -0.76 : 0.54) * f
+                  : 0.63 * swing - 0.35 * f * flex;
         }
       }
     }

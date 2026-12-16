@@ -1,7 +1,13 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
-  pondLane,treats,approachBone,descent,altitude,isWall,createPatches,
+  pondLane,
+  treats,
+  approachBone,
+  descent,
+  altitude,
+  isWall,
+  createPatches,
   createCourse,
   Trail,
   metres,
@@ -40,21 +46,33 @@ export class Run {
   anyaLane = 0;
   rows = createCourse();
   patches = createPatches();
-  launchHeight=0;flightEnd=0
-  get flying(){ return this.flightEnd>this.distance }
-  slow=0
-  rainbow=0
-  multiplier=1
-  snacks=0
-  points=0
-  get speedFactor(){return (this.slow?.6:1)*(this.rainbow?1.25:1)}
+  launchHeight = 0;
+  flightEnd = 0;
+  get flying() {
+    return this.flightEnd > this.distance;
+  }
+  slow = 0;
+  rainbow = 0;
+  multiplier = 1;
+  snacks = 0;
+  points = 0;
+  get speedFactor() {
+    return (this.slow ? 0.6 : 1) * (this.rainbow ? 1.25 : 1);
+  }
+  scaredUntil = 0;
+  get fleeing() {
+    return this.scaredUntil > this.distance;
+  }
   charges = 0;
   mudSlides = 0;
   splash = 0;
   shieldBreak = 0;
 
-  get slideDepth(){
-    return Math.max(0,Math.min(1,this.sliding/12,(ticks(.55)-this.sliding)/10))
+  get slideDepth() {
+    return Math.max(
+      0,
+      Math.min(1, this.sliding / 12, (ticks(0.55) - this.sliding) / 10),
+    );
   }
 
   get shielded() {
@@ -93,30 +111,32 @@ export class Run {
 
   act(action: Action) {
     if (this.phase !== "running" || this.carry) return;
+    if (this.fleeing) return;
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
-    if(this.flying)return
+    if (this.flying) return;
     if (action === "jump" && !this.y && !this.velocity && !this.sliding)
       this.velocity = 9;
     if (action === "slide") {
       if (this.y || this.velocity) this.velocity = -12;
-      else if(!this.sliding) this.sliding = ticks(0.55);
+      else if (!this.sliding) this.sliding = ticks(0.55);
     }
   }
 
   tick() {
     if (this.phase !== "running") return;
-    const before=this.distance
-    const rate=this.speedFactor
+    const before = this.distance;
+    const rate = this.speedFactor;
     if (this.carry) this.distance += this.pace * step * boost.speedMultiplier;
     else {
-      this.distance += metres(this.elapsed + step*rate) - metres(this.elapsed);
-      this.elapsed += step*rate;
+      this.distance +=
+        metres(this.elapsed + step * rate) - metres(this.elapsed);
+      this.elapsed += step * rate;
     }
-    this.points+=(this.distance-before)*this.multiplier
-    if(this.slow)this.slow--
-    if(this.rainbow&&!--this.rainbow)this.multiplier=1
-    this.x = approach(this.x, this.lane, 5);
+    this.points += (this.distance - before) * this.multiplier;
+    if (this.slow) this.slow--;
+    if (this.rainbow && !--this.rainbow) this.multiplier = 1;
+    this.x = approach(this.x, this.lane, this.fleeing ? 12 : 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
     if (this.stumble) this.stumble--;
@@ -129,18 +149,23 @@ export class Run {
       return;
     }
     if (this.sliding) this.sliding--;
-    if(this.flightEnd){
-      const remaining=this.flightEnd-this.distance
-      const t=Math.max(0,Math.min(1,remaining/7,(approachBone+descent-remaining)/7))
-      const start=remaining>descent?this.launchHeight:0;this.y=start+(altitude-start)*t*t*(3-2*t)
-      if(!this.flying)this.flightEnd=0
-    }else{
-    this.velocity -= 24 * step;
-    this.y = Math.max(0, this.y + this.velocity * step);
-    if (!this.y) this.velocity = 0;}
+    if (this.flightEnd) {
+      const remaining = this.flightEnd - this.distance;
+      const t = Math.max(
+        0,
+        Math.min(1, remaining / 7, (approachBone + descent - remaining) / 7),
+      );
+      const start = remaining > descent ? this.launchHeight : 0;
+      this.y = start + (altitude - start) * t * t * (3 - 2 * t);
+      if (!this.flying) this.flightEnd = 0;
+    } else {
+      this.velocity -= 24 * step;
+      this.y = Math.max(0, this.y + this.velocity * step);
+      if (!this.y) this.velocity = 0;
+    }
 
-    this.wait-=rate;
-    if(this.wait<=.00001){
+    this.wait -= rate;
+    if (this.wait <= 0.00001) {
       if (Math.abs(this.x - this.anyaLane) < 0.45) {
         this.lane = this.anyaLane;
         this.y = this.velocity = this.sliding = this.danger = 0;
@@ -189,40 +214,86 @@ export class Run {
       if (row.at < this.distance - 8) {
         this.trail.next(row, this.random);
         const patch = this.patches.find((p) => p.at < this.distance - 8);
-        if (patch && !isWall(row)) {
+        if (
+          patch &&
+          !isWall(row) &&
+          !this.rows.some(
+            (other) =>
+              isWall(other) && Math.abs(other.at - (row.at - 20)) < descent + 3,
+          )
+        ) {
           patch.at = row.at - 20;
           patch.lane = (Math.floor(this.random() * 3) - 1) as -1 | 0 | 1;
           patch.used = patch.skipped = false;
         }
       }
-      if(this.reserved(row.at)||isWall(row)&&(this.reserved(row.at-approachBone)||this.reserved(row.at+descent)))row.skipped=true
-      const toWall=row.at-this.distance
-      if(isWall(row)&&!row.skipped&&!row.launched&&!this.carry&&toWall<=approachBone&&toWall>approachBone-1){
-        this.launchHeight=this.y;row.launched=true
-        this.flightEnd=row.at+descent
-        this.sliding=this.velocity=0
+      if (
+        this.reserved(row.at) ||
+        (isWall(row) &&
+          (this.reserved(row.at - approachBone) ||
+            this.reserved(row.at + descent)))
+      )
+        row.skipped = true;
+      const toWall = row.at - this.distance;
+      if (
+        isWall(row) &&
+        !row.skipped &&
+        !row.launched &&
+        !this.carry &&
+        toWall <= approachBone &&
+        toWall > approachBone - 1
+      ) {
+        this.launchHeight = this.y;
+        row.launched = true;
+        this.flightEnd = row.at + descent;
+        this.sliding = this.velocity = 0;
       }
-      if(!row.skipped&&!this.carry){
-        const pond=pondLane(row)
-        if(pond!==null&&!row.wet&&Math.abs(toWall)<1.72&&Math.abs(pond-this.x)<.49&&this.y<.09){
-          row.wet=true
-          this.slow=ticks(1.6)
+      if (!row.skipped && !this.carry) {
+        const pond = pondLane(row);
+        if (
+          pond !== null &&
+          !row.wet &&
+          Math.abs(toWall) < 1.72 &&
+          Math.abs(pond - this.x) < 0.49 &&
+          this.y < 0.09
+        ) {
+          row.wet = true;
+          this.slow = ticks(1.6);
         }
-        const trail=treats(row)
-        for(let i=0;i<trail.length;i++){
-          const snack=trail[i]
-          if((row.eaten&(1<<i))||Math.abs(toWall+snack.offset)>.85||Math.abs(this.x-snack.lane)>.44)continue
-          if(isWall(row)?(!this.flying||this.y<2.8):this.y>.65)continue
-          row.eaten|=1<<i
-          this.snacks++
-          this.multiplier=Math.min(5,this.multiplier+1)
-          this.rainbow=ticks(4)
+        const trail = treats(row);
+        for (let i = 0; i < trail.length; i++) {
+          const snack = trail[i];
+          if (
+            row.eaten & (1 << i) ||
+            Math.abs(toWall + snack.offset) > 0.85 ||
+            Math.abs(this.x - snack.lane) > 0.44
+          )
+            continue;
+          if (isWall(row) ? !this.flying || this.y < 2.8 : this.y > 0.65)
+            continue;
+          row.eaten |= 1 << i;
+          this.snacks++;
+          this.multiplier = Math.min(5, this.multiplier + 1);
+          this.rainbow = ticks(4);
         }
       }
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
         continue;
       if (!touches(row, this.distance, this.x, this.y)) continue;
       row.hit = true;
+      const monster = row.items.find(
+        (o) => o.kind === "monster" && Math.abs(o.lane - this.x) < 0.55,
+      );
+      if (monster) {
+        // Recoil to the nearest open side, even when protected by a shield.
+        const safe = [-1, 0, 1].filter(
+          (l) => !row.items.some((o) => o.lane === l),
+        );
+        this.lane =
+          safe.sort((a, b) => Math.abs(a - this.x) - Math.abs(b - this.x))[0] ??
+          0;
+        this.scaredUntil = row.at + 1.5;
+      }
       if (this.shielded) {
         this.charges = 0;
         this.shieldBreak = breakTicks;

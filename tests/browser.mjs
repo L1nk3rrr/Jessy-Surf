@@ -73,6 +73,7 @@ try {
     await advance(450);
     await move("Down");
     await advance(250);
+    await screenshot("slide");
     assert.equal(await charges(), "1");
     await advance(900);
     await move("Up");
@@ -93,7 +94,9 @@ try {
     assert.match(await page.textContent("#message"), /Щит поглинув/);
     assert.equal(await charges(), "0");
     assert.equal(await phase(), "running");
-    await advance(900);
+    await advance(350);
+    await move("Right");
+    await advance(550);
     await move("Down");
     await advance(4800);
     assert.equal(await phase(), "caught");
@@ -173,6 +176,45 @@ try {
       assert.deepEqual(errors, []);
       console.log("Record reload and 20 restarts passed");
     }
+    await page.reload();
+    await click();
+    await advance(500);
+    await move("Right");
+    await advance(2100);
+    assert.match(await page.textContent("#message"), /Вода/);
+    await screenshot("water");
+    await page.reload();
+    await click();
+    await advance(2150);
+    await move("Up");
+    await advance(3200);
+    await move("Up");
+    await advance(2820);
+    await screenshot("monster");
+    await move("Right");
+    await advance(5780);
+    await move("Up");
+    await advance(700);
+    await move("Left");
+    await advance(320);
+    await move("Left");
+    await advance(1430);
+    assert.match(await page.textContent("#message"), /Політ/);
+    assert.match(await page.textContent("#points"), /×2/);
+    await move("Right");
+    await advance(600);
+    await screenshot("rainbow");
+    assert.match(await page.textContent("#points"), /×3/);
+    await move("Left");
+    await advance(700);
+    assert.match(await page.textContent("#points"), /×4/);
+    await advance(850);
+    assert.doesNotMatch(await page.textContent("#message"), /Політ/);
+    assert.equal(await phase(), "running");
+    assert.deepEqual(errors, []);
+    console.log(
+      "Pond, monster, bone flight, rainbow pickup path and landing passed",
+    );
     await page.close();
   }
 } finally {

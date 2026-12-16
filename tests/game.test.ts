@@ -174,7 +174,8 @@ test("only sliding on a patch counts, at most once per lap", () => {
   s.act("slide");
   advance(s, 0.4);
   assert.equal(s.mudSlides, 0);
-  const t = new Run(() => 0.35); t.phase = "running";
+  const t = new Run(() => 0.35);
+  t.phase = "running";
   advance(t, 1);
   t.act("slide");
   advance(t, 0.4);
@@ -237,66 +238,99 @@ test("Anya preserves charge and prevents pickups while carrying", () => {
   assert.equal(r.charges, 2);
   assert.equal(r.mudSlides, 0);
 });
-test("slide stays grounded, holds a low pose and releases",()=>{
- const r=start()
- r.act("slide")
- advance(r,.16)
- assert.equal(r.slideDepth,1)
- assert.equal(r.y,0)
- r.act("slide")
- advance(r,.4)
- assert.equal(r.slideDepth,0)
- assert.ok(r.distance>5)
-})
-test('a bone in every lane lifts Jessie over the full-width pile and lands safely',()=>{
- for(const lane of [-1,0,1]){
-  const r=start()
-  r.distance=154;r.x=r.lane=lane
-  advance(r,.3)
-  assert.ok(r.flying)
-  r.act(lane===1?"left":"right")
-  r.act("slide")
-  advance(r,1.4)
-  assert.ok(r.y>2.65)
-  assert.notEqual(r.x,lane)
-  assert.equal(r.danger,0)
-  advance(r,1.9)
-  assert.equal(r.y,0)
-  assert.equal(r.flying,false)
- }
-})
-test("air pickups stack points and speed, freeze on pause and expire",()=>{
- const r=start()
- r.distance=154;r.x=r.lane=-1
- advance(r,1)
- assert.equal(r.snacks,1)
- assert.equal(r.multiplier,2)
- r.act('right')
- advance(r,.6)
- assert.equal(r.multiplier,3)
- r.act('left')
- advance(r,.65)
- assert.equal(r.snacks,3)
- const left=r.rainbow
- r.phase="paused";advance(r,5);assert.equal(r.rainbow,left)
- r.phase="running";r.act("right")
- advance(r,4.1)
- assert.equal(r.speedFactor,1)
- assert.equal(r.multiplier,1)
- assert.ok(r.points>130)
-})
-test("pond slows once without costing the shield, jumping avoids it",()=>{
- for(const jump of [false,true]){
-   const r=start()
-   r.x=r.lane=1;r.charges=3
-   advance(r,2.14)
-   if(jump)r.act("jump")
-   advance(r,.71)
-   assert.equal(r.slow>0,!jump)
-   assert.equal(r.speedFactor,jump?1:.6)
-   assert.ok(r.shielded)
-   advance(r,1.6)
-   assert.equal(r.speedFactor,1)
-   assert.equal(r.danger,0)
- }
-})
+test("slide stays grounded, holds a low pose and releases", () => {
+  const r = start();
+  r.act("slide");
+  advance(r, 0.16);
+  assert.equal(r.slideDepth, 1);
+  assert.equal(r.y, 0);
+  r.act("slide");
+  advance(r, 0.4);
+  assert.equal(r.slideDepth, 0);
+  assert.ok(r.distance > 5);
+});
+test("a bone in every lane lifts Jessie over the full-width pile and lands safely", () => {
+  for (const lane of [-1, 0, 1]) {
+    const r = start();
+    r.distance = 154;
+    r.x = r.lane = lane;
+    advance(r, 0.3);
+    assert.ok(r.flying);
+    r.act(lane === 1 ? "left" : "right");
+    r.act("slide");
+    advance(r, 1.4);
+    assert.ok(r.y > 2.65);
+    assert.notEqual(r.x, lane);
+    assert.equal(r.danger, 0);
+    advance(r, 1.9);
+    assert.equal(r.y, 0);
+    assert.equal(r.flying, false);
+  }
+});
+test("air pickups stack points and speed, freeze on pause and expire", () => {
+  const r = start();
+  r.distance = 154;
+  r.x = r.lane = -1;
+  advance(r, 1);
+  assert.equal(r.snacks, 1);
+  assert.equal(r.multiplier, 2);
+  r.act("right");
+  advance(r, 0.6);
+  assert.equal(r.multiplier, 3);
+  r.act("left");
+  advance(r, 0.65);
+  assert.equal(r.snacks, 3);
+  const left = r.rainbow;
+  r.phase = "paused";
+  advance(r, 5);
+  assert.equal(r.rainbow, left);
+  r.phase = "running";
+  r.act("right");
+  advance(r, 4.1);
+  assert.equal(r.speedFactor, 1);
+  assert.equal(r.multiplier, 1);
+  assert.ok(r.points > 130);
+});
+test("pond slows once without costing the shield, jumping avoids it", () => {
+  for (const jump of [false, true]) {
+    const r = start();
+    r.x = r.lane = 1;
+    r.charges = 3;
+    advance(r, 2.14);
+    if (jump) r.act("jump");
+    advance(r, 0.71);
+    assert.equal(r.slow > 0, !jump);
+    assert.equal(r.speedFactor, jump ? 1 : 0.6);
+    assert.ok(r.shielded);
+    advance(r, 1.6);
+    assert.equal(r.speedFactor, 1);
+    assert.equal(r.danger, 0);
+  }
+});
+test("monster blocks takeoff and forces an open lane even with protection", () => {
+  for (const protectedRun of [false, true]) {
+    const r = start();
+    r.distance = 84.6;
+    if (protectedRun) r.charges = 3;
+    r.act("jump");
+    advance(r, 0.38);
+    assert.ok(r.fleeing);
+    r.act("right");
+    advance(r, 0.25);
+    assert.equal(r.x, -1);
+    assert.equal(r.danger > 0, !protectedRun);
+    assert.equal(r.charges, 0);
+  }
+});
+test("a ground pickup gives a single capped boost and never increases the metre count by the score multiplier", () => {
+  const r = start();
+  r.x = r.lane = -1;
+  r.distance = 44;
+  r.multiplier = 5;
+  r.rainbow = 10;
+  advance(r, 0.4);
+  assert.equal(r.snacks, 1);
+  assert.equal(r.multiplier, 5);
+  assert.ok(Math.abs(r.distance - 49) < 1e-6);
+  assert.ok(Math.abs(r.points - 25) < 1e-6);
+});
