@@ -87,13 +87,6 @@ test("finish the introductory stretch without a hit", () => {
       [5.35, "jump"],
       [7, "right"],
       [13.95, "jump"],
-      [16.75, "jump"],
-      [18, "left"],
-      [21, "right"],
-      [23.3, "left"],
-      [23.6, "left"],
-      [27.45, "jump"],
-      [29, "right"],
     ] as const;
     let time = 0;
     for (const [at, action] of actions) {
@@ -102,9 +95,9 @@ test("finish the introductory stretch without a hit", () => {
       r.act(action);
       time = at;
     }
-    advance(r, 30 - time);
+    while (r.distance<300 && r.phase==="running") r.tick();
     assert.equal(r.phase, "running");
-    assert.ok(Math.abs(r.distance - (lap + 1) * 300) < 1e-6);
+    assert.ok(r.distance >= 300 && r.distance < 300.2);
     assert.ok(r.rows.every((row, i) => row === rows[i] && !row.hit));
   }
 });
@@ -262,7 +255,9 @@ test("a bone in every lane lifts Jessie over the full-width pile and lands safel
     assert.ok(r.y > 2.65);
     assert.notEqual(r.x, lane);
     assert.equal(r.danger, 0);
-    advance(r, 1.9);
+    advance(r, 3);
+    assert.ok(r.flying);
+    advance(r, 5.3);
     assert.equal(r.y, 0);
     assert.equal(r.flying, false);
   }
@@ -271,22 +266,25 @@ test("air pickups stack points and speed, freeze on pause and expire", () => {
   const r = start();
   r.distance = 154;
   r.x = r.lane = -1;
-  advance(r, 1);
-  assert.equal(r.snacks, 1);
-  assert.equal(r.multiplier, 2);
-  r.act("right");
-  advance(r, 0.6);
-  assert.equal(r.multiplier, 3);
-  r.act("left");
-  advance(r, 0.65);
+  advance(r, 1.6);
   assert.equal(r.snacks, 3);
+  assert.equal(r.multiplier, 4);
   const left = r.rainbow;
   r.phase = "paused";
   advance(r, 5);
   assert.equal(r.rainbow, left);
   r.phase = "running";
+  for (const action of ["right","left","right","right","left","left"] as const) {
+    r.act(action);
+    advance(r, 0.96);
+  }
+  assert.equal(r.snacks,21);
+  assert.equal(r.multiplier,5);
+  assert.equal(r.danger,0);
   r.act("right");
-  advance(r, 4.1);
+  advance(r,2.4);
+  r.act("jump");
+  advance(r,1.7);
   assert.equal(r.speedFactor, 1);
   assert.equal(r.multiplier, 1);
   assert.ok(r.points > 130);

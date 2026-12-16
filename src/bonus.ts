@@ -25,7 +25,7 @@ function token() {
 
 export function bonus(scene: T.Scene) {
   const icon = token();
-  const pool = Array.from({ length: 12 }, () => {
+  const pool = Array.from({ length: 32 }, () => {
     const sprite = new T.Sprite(icon);
     sprite.scale.setScalar(1.05);
     scene.add(sprite);
@@ -81,10 +81,10 @@ export function bonus(scene: T.Scene) {
         if (z < -52 || z > 4 || row.eaten & (1 << i)) continue;
         const sprite = pool[used++];
         sprite.visible = true;
+        sprite.scale.setScalar(isWall(row) ? 0.9 : 0.82);
         sprite.position.set(
           trail[i].lane * laneWidth,
-          (isWall(row) ? altitude : 0) +
-            0.85 +
+          (isWall(row) ? altitude+0.85 : 0.51) +
             0.11 * Math.sin(run.distance + i),
           z,
         );

@@ -245,26 +245,31 @@ export class Trail {
 }
 
 export const approachBone = 16;
-export const descent = 18;
+export const descent = 82;
 export const altitude = 3.45;
 export const isWall = (row: Row) => row.items[0]?.kind === "wall";
 
-export const airTrail = [
-  { offset: -8, lane: -1 },
-  { offset: 0, lane: 0 },
-  { offset: 8, lane: -1 },
-];
-const left = [{ offset: -12, lane: -1 }];
-const right = [{ offset: -12, lane: 1 }];
-const empty: typeof left = [];
-export function treats(row: Row) {
-  if (isWall(row)) return airTrail;
-  if (row.pattern === 1 || row.pattern === 3) return left;
-  if (row.pattern === 6) return right;
-  // On fork rows place the reward on the sliding route, leaving a jump alternative.
-  const beam = row.items.find((o) => o.kind === "beam");
-  if (beam && row.items.some((o) => o.kind === "log"))
-    return beam.lane === -1 ? left : right;
+// Air trails use one bit per pickup in Row.eaten (maximum 32).
+export const airTrail = [-1,0,-1,0,1,0,-1].flatMap((lane,i) =>
+  [0,1,2].map(j=>({lane, offset:-8+i*12+j*3})));
+const singles = [-1,0,1].map(lane=>[{offset:-12,lane}]);
+const pairs = [-1,0,1].map(lane=>[{offset:-10,lane},{offset:-6,lane}]);
+const empty: typeof airTrail = [];
+export function treats(row:Row) {
+  if(isWall(row)) return airTrail;
+  if(row.at<=278){
+    if([0,1,2,4].includes(row.pattern)) return singles[0];
+    if(row.pattern===9)return pairs[2];
+    return empty;
+  }
+  // Alternate rewarded gates with breaks so the four-second boost can expire.
+  if (row.at%5>=2) return empty;
+  const beam=row.items.find(o=>o.kind==="beam");
+  if(beam)return pairs[beam.lane+1];
+  for(const lane of [0,-1,1]){
+    if(pondLane(row)!==lane && !row.items.some(o=>o.lane===lane))
+       return pairs[lane+1];
+  }
   return empty;
 }
 

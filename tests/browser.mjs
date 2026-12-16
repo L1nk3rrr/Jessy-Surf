@@ -41,6 +41,14 @@ try {
     const advance = (ms) => page.evaluate((delta) => window.advance(delta), ms);
     const phase = () => page.getAttribute("body", "data-phase");
     const score = () => page.textContent("#meters");
+    async function until(metres){
+      for(let i=0;i<80;i++){
+        const left=metres-parseInt(await score());
+        if(left<=0)return;
+        await advance(Math.min(500,left*50));
+      }
+      assert.fail("Did not reach "+metres+" m");
+    }
     await advance(0);
     assert.equal(await phase(), "ready");
     const click = () =>
@@ -129,14 +137,6 @@ try {
       [5350, "Up"],
       [7000, "Right"],
       [13950, "Up"],
-      [16750, "Up"],
-      [18000, "Left"],
-      [21000, "Right"],
-      [23300, "Left"],
-      [23600, "Left"],
-      [27450, "Up"],
-      [29000, "Right"],
-      [30000, null],
     ]) {
       await advance(at - time);
       time = at;
@@ -148,8 +148,10 @@ try {
         });
       if (key) await move(key);
     }
+    await until(300);
     assert.equal(await score(), "300 м");
-    await advance(5500);
+    await move("Left");
+    await until(355);
     assert.match(await page.textContent("#message"), /×1,5/);
     await screenshot("carry");
     await advance(4000);
@@ -200,17 +202,17 @@ try {
     await move("Left");
     await advance(320);
     await move("Left");
-    await advance(1430);
+    await until(169);
     assert.match(await page.textContent("#message"), /Політ/);
-    assert.match(await page.textContent("#points"), /×2/);
-    await move("Right");
-    await advance(600);
-    await screenshot("rainbow");
-    assert.match(await page.textContent("#points"), /×3/);
-    await move("Left");
-    await advance(700);
     assert.match(await page.textContent("#points"), /×4/);
-    await advance(850);
+    await move("Right");
+    await until(179);
+    await screenshot("rainbow");
+    assert.match(await page.textContent("#points"), /×5/);
+    await move("Left");
+    await until(228);
+    assert.match(await page.textContent("#message"), /Політ/);
+    await until(255);
     assert.doesNotMatch(await page.textContent("#message"), /Політ/);
     assert.equal(await phase(), "running");
     assert.deepEqual(errors, []);
@@ -226,15 +228,15 @@ try {
     await click();
     await advance(550);
     await move("Left");
-    await advance(2050);
+    await until(5041);
     await move("Right");
-    await advance(530);
+    await until(5050);
     await screenshot("late");
-    await advance(350);
+    await until(5055);
     await move("Down");
     await advance(500);
     await move("Right");
-    await advance(1300);
+    await until(5084);
     assert.equal(await phase(), "running");
     assert.doesNotMatch(await page.textContent("#message"), /Славік/);
     assert.match(await score(), /5084/);

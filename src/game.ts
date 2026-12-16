@@ -17,6 +17,8 @@ import {
   touches,
 } from "./course.ts";
 
+const patchNearFlight = (wall: number, at: number) =>
+  at >= wall - approachBone - 3 && at <= wall + descent + 3;
 const boost = anya.encounter;
 export const step = 1 / 120;
 
@@ -223,7 +225,7 @@ export class Run {
       if (!this.shielded) this.charges++;
     }
     for (const row of this.rows) {
-      if (row.at < this.distance - 8) {
+      if (row.at < this.distance - 8 && !(row.launched && this.flying)) {
         const gap = this.trail.next(row, this.random);
         const patch = this.patches.find((p) => p.at < this.distance - 8);
         if (
@@ -232,7 +234,7 @@ export class Run {
           !isWall(row) &&
           !this.rows.some(
             (other) =>
-              isWall(other) && Math.abs(other.at - (row.at - 20)) < descent + 3,
+              isWall(other) && patchNearFlight(other.at, row.at - 20),
           )
         ) {
           patch.at = row.at - 20;
@@ -241,9 +243,11 @@ export class Run {
         }
       }
       if (
+        (this.flying && !row.launched && row.at < this.flightEnd+24) ||
         this.reserved(row.at) ||
         (isWall(row) &&
           (this.reserved(row.at - approachBone) ||
+            (row.at - approachBone <= this.encounterAt && row.at + descent >= this.encounterAt) ||
             this.reserved(row.at + descent)))
       )
         row.skipped = true;
@@ -259,6 +263,12 @@ export class Run {
         this.launchHeight = this.y;
         row.launched = true;
         this.flightEnd = row.at + descent;
+        // Reserve the entire flight and a reaction window on landing.
+        for (const other of this.rows)
+          if (other !== row && other.at > row.at && other.at < this.flightEnd+24)
+            other.skipped=true;
+        for(const patch of this.patches)
+          if(patchNearFlight(row.at,patch.at))patch.skipped=true;
         this.sliding = this.velocity = 0;
       }
       if (!row.skipped && !this.carry) {
