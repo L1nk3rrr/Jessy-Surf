@@ -1,0 +1,29 @@
+{
+  "id": "slavik",
+  "displayName": "Slavik",
+  "role": "pursuer",
+  "goal": "Catch Jessie and give her a bath.",
+  "placeholder": { "shape": "capsule", "color": "#315DB5" },
+  "model": null,
+  "visualTargets": {
+    "hair": "Short dark brown sides with a longer, swept, slightly tousled top",
+    "glasses": "Thick black rounded rectangular frames with broad temples",
+    "facialHair": "Light stubble along the jaw and chin",
+    "outfit": "Open grey hoodie with the hood down, blue T-shirt, charcoal joggers and trainers",
+    "accessories": ["Dark rectangular watch on left wrist", "White towel in right hand"],
+    "palette": {
+      "hair": "#48332B",
+      "frames": "#19191C",
+      "hoodie": "#877F7E",
+      "shirt": "#16366E",
+      "joggers": "#34343C",
+      "towel": "#FFF9EC"
+    }
+  },
+  "animationBriefs": {
+    "chase": "Lean forward and run with the towel trailing low beside the right hip.",
+    "closeIn": "Reach forward with the free hand. Keep the centre of the trail visible.",
+    "fallBack": "Ease out of the sprint and lower the reaching hand.",
+    "catch": "Smile and unfold the towel as bath bubbles fill the screen."
+  }
+}
