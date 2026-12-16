@@ -1,0 +1,22 @@
+{
+  "id": "jessie",
+  "displayName": "Jessie",
+  "role": "player",
+  "placeholder": { "shape": "capsule", "color": "#F59335" },
+  "model": null,
+  "visualTargets": {
+    "silhouette": "Low, elongated body, short legs, large upright ears and a full tail curling over the back",
+    "coat": "Black saddle, golden tan head and thighs, cream cheeks, chest and white toes",
+    "face": "Dark eyes, black nose and an inquisitive head tilt",
+    "tail": "Dark base with a lighter tan and cream plume",
+    "palette": { "saddle": "#20222A", "tan": "#C58B50", "cream": "#F3E6CC", "nose": "#18171A" }
+  },
+  "animationBriefs": {
+    "idle": "Tilt the head and angle one ear outward.",
+    "run": "Drive forward with short quick bounds. Let the raised tail bounce behind the hips.",
+    "roll": "Dip one shoulder, turn belly up, wriggle and tuck the paws back under the body.",
+    "jump": "Push off with the hind legs, gather paws, then reach forward to land.",
+    "carried": "Relax the paws, keep ears visible and look over Anya's arm.",
+    "stumble": "Lower the chest briefly and regain the running rhythm."
+  }
+}
