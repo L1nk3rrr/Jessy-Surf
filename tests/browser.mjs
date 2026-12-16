@@ -41,13 +41,13 @@ try {
     const advance = (ms) => page.evaluate((delta) => window.advance(delta), ms);
     const phase = () => page.getAttribute("body", "data-phase");
     const score = () => page.textContent("#meters");
-    async function until(metres){
-      for(let i=0;i<80;i++){
-        const left=metres-parseInt(await score());
-        if(left<=0)return;
-        await advance(Math.min(500,left*50));
+    async function until(metres) {
+      for (let i = 0; i < 80; i++) {
+        const left = metres - parseInt(await score());
+        if (left <= 0) return;
+        await advance(Math.min(500, left * 50));
       }
-      assert.fail("Did not reach "+metres+" m");
+      assert.fail("Did not reach " + metres + " m");
     }
     await advance(0);
     assert.equal(await phase(), "ready");
@@ -78,7 +78,7 @@ try {
     await click();
     await advance(550);
     await screenshot("patch");
-    assert.equal(await page.locator("#word .next").count(),1);
+    assert.equal(await page.locator("#word .next").count(), 1);
     await advance(450);
     await move("Down");
     await advance(250);
@@ -87,7 +87,7 @@ try {
     await advance(900);
     await move("Up");
     await advance(1850);
-    assert.equal(await page.locator("#word .found").count(),1);
+    assert.equal(await page.locator("#word .found").count(), 1);
     await move("Down");
     await advance(300);
     assert.equal(await charges(), "2");
@@ -196,6 +196,7 @@ try {
     await advance(3200);
     await move("Up");
     await advance(2820);
+    assert.match(await page.textContent("#message"), /Дуля.*←/);
     await screenshot("monster");
     await move("Right");
     await advance(5780);

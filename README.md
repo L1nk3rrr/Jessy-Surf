@@ -49,3 +49,9 @@ See [the gameplay handoff](docs/handoffs/10-trail-encounters.md) for the first r
 Slide under blue panels with Down or a downward swipe. Watch for forks where you can jump on one side or slide toward a pickup on the other. The small rainbow beside Jessie shows that her speed boost is active.
 
 [Practice at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=66) without changing your best distance. Start left, return to the middle to slide, then move right. Remove the seed for a fresh route. See the [route generation handoff](docs/handoffs/11-trap-sequences.md).
+
+## Pickups and daily word
+
+Follow ground pickups from 13 m or steer through seven groups of three during a 98 m bone flight. The red cross in front of a fist marks a blocked lane. One arrow suggests one switch and two arrows suggest crossing both lanes. Jumping cannot clear the fist.
+
+Collect turquoise letters in order for 1,000 extra points. Each run uses the UTC daily word and starts with empty tiles. A missed letter returns. See the [effects and rewards handoff](docs/handoffs/12-effects-and-rewards.md).

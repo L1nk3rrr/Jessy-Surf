@@ -1,4 +1,4 @@
-import {wordReward} from "./word";
+import { wordReward } from "./word";
 import { isWall, seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
@@ -44,7 +44,8 @@ function update() {
     (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
   if (practice) {
     best.textContent = "Тренування • без рекорду";
-    if (phase === "ready") mudHint.textContent = "Синя планка — ковзай ↓ · Колода — стрибай ↑";
+    if (phase === "ready")
+      mudHint.textContent = "Синя планка — ковзай ↓ · Колода — стрибай ↑";
   }
   if (phase === "caught")
     mudHint.textContent =
@@ -143,16 +144,19 @@ function frame(now: number) {
   view.mud(run);
   view.updateWater(run);
   view.bonus(run);
-  const hunt=run.hunt;
-  if(word.dataset.progress!==hunt.word+hunt.count){
-    word.dataset.progress=hunt.word+hunt.count;
-    word.replaceChildren(...Array.from(hunt.word,(char,i)=>{
-      const tile=document.createElement("i");
-      tile.textContent=char;
-      tile.className=i<hunt.count?"found":i===hunt.count?"next":"";
-      return tile;
-    }));
-    if(!hunt.letter)word.append(" +"+wordReward);
+  const hunt = run.hunt;
+  if (word.dataset.progress !== hunt.word + hunt.count) {
+    word.dataset.progress = hunt.word + hunt.count;
+    word.replaceChildren(
+      ...Array.from(hunt.word, (char, i) => {
+        const tile = document.createElement("i");
+        tile.textContent = char;
+        tile.className =
+          i < hunt.count ? "found" : i === hunt.count ? "next" : "";
+        return tile;
+      }),
+    );
+    if (!hunt.letter) word.append(" +" + wordReward);
   }
   const total =
     Math.floor(run.points + 1e-8) +
@@ -186,9 +190,13 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 function hint(r: Run) {
+  if (r.fright && r.shieldBreak) return "Дуля! Щит поглинув удар!";
+  if (r.fright) return "Дуля відкинула! Славік поруч!";
   if (r.shieldBreak) return "Щит поглинув удар!";
   if (r.carry) return "Аня • ×1,5";
   if (r.flying) return "Політ • збирай 💩";
+  const warning = r.monsterWarning;
+  if (warning) return warning;
   if (r.slow) return "Вода • швидкість −40%";
   if (r.anyaZ > -50)
     return "Аня • " + ["ліворуч", "по центру", "праворуч"][r.anyaLane + 1];
@@ -221,6 +229,6 @@ function hint(r: Run) {
   if (r.distance < 20) return "↑ Перестрибни колоду";
   if (r.distance >= 28 && r.distance < 40) return "💩 дає очки й прискорення";
   if (r.distance >= 40 && r.distance < 53) return "↑ Перестрибни низький кущ";
-  if (r.distance >= 66 && r.distance < 84) return "← Обійди дулю →";
+
   return "";
 }

@@ -95,7 +95,7 @@ test("finish the introductory stretch without a hit", () => {
       r.act(action);
       time = at;
     }
-    while (r.distance<300 && r.phase==="running") r.tick();
+    while (r.distance < 300 && r.phase === "running") r.tick();
     assert.equal(r.phase, "running");
     assert.ok(r.distance >= 300 && r.distance < 300.2);
     assert.ok(r.rows.every((row, i) => row === rows[i] && !row.hit));
@@ -274,17 +274,24 @@ test("air pickups stack points and speed, freeze on pause and expire", () => {
   advance(r, 5);
   assert.equal(r.rainbow, left);
   r.phase = "running";
-  for (const action of ["right","left","right","right","left","left"] as const) {
+  for (const action of [
+    "right",
+    "left",
+    "right",
+    "right",
+    "left",
+    "left",
+  ] as const) {
     r.act(action);
     advance(r, 0.96);
   }
-  assert.equal(r.snacks,21);
-  assert.equal(r.multiplier,5);
-  assert.equal(r.danger,0);
+  assert.equal(r.snacks, 21);
+  assert.equal(r.multiplier, 5);
+  assert.equal(r.danger, 0);
   r.act("right");
-  advance(r,2.4);
+  advance(r, 2.4);
   r.act("jump");
-  advance(r,1.7);
+  advance(r, 1.7);
   assert.equal(r.speedFactor, 1);
   assert.equal(r.multiplier, 1);
   assert.ok(r.points > 130);
@@ -333,33 +340,58 @@ test("a ground pickup gives a single capped boost and never increases the metre 
   assert.ok(Math.abs(r.points - 25) < 1e-6);
 });
 
-test("daily letters retry on misses, pause, complete once and reset",()=>{
- const r=start();
- advance(r,0.2);
- assert.equal(r.hunt.at,36);
- const word=r.hunt.word;
- r.distance=37;
- r.tick();
- assert.equal(r.hunt.count,0);
- assert.ok(r.hunt.at>37);
- for(let i=0;i<word.length;i++){
-   // Isolate collection from flight and encounters when advancing the test clock.
-   r.rows.forEach(row=>row.skipped=true);
-   r.distance=r.hunt.at-0.1;
-   r.x=r.lane=r.hunt.lane;
-   const before=r.points;
-   r.phase="paused";r.tick();
-   assert.equal(r.hunt.count,i);
-   r.phase="running";r.tick();
-   assert.equal(r.hunt.count,i+1);
-   assert.equal(Math.floor(r.points-before),i===word.length-1?1000:0);
-   if(i<word.length-1){
-     const gate={...r.rows[0],at:r.distance+80,skipped:false};
-     r.hunt.update([gate],r.distance+25,0,0,false);
-     assert.ok(r.hunt.at);
-   }
- }
- r.tick();
- assert.equal(r.hunt.at,0);
- assert.equal(start().hunt.count,0);
+test("daily letters retry on misses, pause, complete once and reset", () => {
+  const r = start();
+  advance(r, 0.2);
+  assert.equal(r.hunt.at, 36);
+  const word = r.hunt.word;
+  r.distance = 37;
+  r.tick();
+  assert.equal(r.hunt.count, 0);
+  assert.ok(r.hunt.at > 37);
+  for (let i = 0; i < word.length; i++) {
+    // Isolate collection from flight and encounters when advancing the test clock.
+    r.rows.forEach((row) => (row.skipped = true));
+    r.distance = r.hunt.at - 0.1;
+    r.x = r.lane = r.hunt.lane;
+    const before = r.points;
+    r.phase = "paused";
+    r.tick();
+    assert.equal(r.hunt.count, i);
+    r.phase = "running";
+    r.tick();
+    assert.equal(r.hunt.count, i + 1);
+    assert.equal(
+      Math.floor(r.points - before),
+      i === word.length - 1 ? 1000 : 0,
+    );
+    if (i < word.length - 1) {
+      const gate = { ...r.rows[0], at: r.distance + 80, skipped: false };
+      r.hunt.update([gate], r.distance + 25, 0, 0, false);
+      assert.ok(r.hunt.at);
+    }
+  }
+  r.tick();
+  assert.equal(r.hunt.at, 0);
+  assert.equal(start().hunt.count, 0);
+});
+
+test("fig warning shows a double move when the next lane is blocked", () => {
+  const r = start();
+  r.distance = 98;
+  r.lane = r.x = -1;
+  assert.match(r.monsterWarning, /→→/);
+  r.act("right");
+  r.act("right");
+  assert.equal(r.monsterWarning, "");
+  advance(r, 2);
+  assert.equal(r.danger, 0);
+  assert.equal(r.fright, 0);
+  const hit = start();
+  hit.distance = 114;
+  hit.x = hit.lane = -1;
+  advance(hit, 0.3);
+  assert.ok(hit.fright);
+  assert.equal(hit.x, 1);
+  assert.ok(hit.danger);
 });

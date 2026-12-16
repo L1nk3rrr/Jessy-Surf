@@ -146,7 +146,10 @@ export function actors(scene: T.Scene) {
     if (j.spine) {
       const beat = idle || carry || r.y ? 0 : Math.sin(time * 2.7);
       j.spine.position.y =
-        0.56 + 0.031 * beat * beat * (1-slide) - squash * 0.13 - 0.232 * slide;
+        0.56 +
+        0.031 * beat * beat * (1 - slide) -
+        squash * 0.13 -
+        0.232 * slide;
       j.spine.rotation.z = -0.12 * slide;
       j.head.rotation.y = -0.37 * slide;
       j.tail.rotation.x = -0.46 * slide;
@@ -181,7 +184,8 @@ export function actors(scene: T.Scene) {
           leg.rotation.x = r.flying
             ? -1.18 * f
             : slide
-              ? (0.63 * swing - 0.35 * f * flex) * (1-slide) - 1.16 * f * slide
+              ? (0.63 * swing - 0.35 * f * flex) * (1 - slide) -
+                1.16 * f * slide
               : carry
                 ? -0.55 * f
                 : r.y

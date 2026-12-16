@@ -250,25 +250,29 @@ export const altitude = 3.45;
 export const isWall = (row: Row) => row.items[0]?.kind === "wall";
 
 // Air trails use one bit per pickup in Row.eaten (maximum 32).
-export const airTrail = [-1,0,-1,0,1,0,-1].flatMap((lane,i) =>
-  [0,1,2].map(j=>({lane, offset:-8+i*12+j*3})));
-const singles = [-1,0,1].map(lane=>[{offset:-12,lane}]);
-const pairs = [-1,0,1].map(lane=>[{offset:-10,lane},{offset:-6,lane}]);
+export const airTrail = [-1, 0, -1, 0, 1, 0, -1].flatMap((lane, i) =>
+  [0, 1, 2].map((j) => ({ lane, offset: -8 + i * 12 + j * 3 })),
+);
+const singles = [-1, 0, 1].map((lane) => [{ offset: -12, lane }]);
+const pairs = [-1, 0, 1].map((lane) => [
+  { offset: -10, lane },
+  { offset: -6, lane },
+]);
 const empty: typeof airTrail = [];
-export function treats(row:Row) {
-  if(isWall(row)) return airTrail;
-  if(row.at<=278){
-    if([0,1,2,4].includes(row.pattern)) return singles[0];
-    if(row.pattern===9)return pairs[2];
+export function treats(row: Row) {
+  if (isWall(row)) return airTrail;
+  if (row.at <= 278) {
+    if ([0, 1, 2, 4].includes(row.pattern)) return singles[0];
+    if (row.pattern === 9) return pairs[2];
     return empty;
   }
   // Alternate rewarded gates with breaks so the four-second boost can expire.
-  if (row.at%5>=2) return empty;
-  const beam=row.items.find(o=>o.kind==="beam");
-  if(beam)return pairs[beam.lane+1];
-  for(const lane of [0,-1,1]){
-    if(pondLane(row)!==lane && !row.items.some(o=>o.lane===lane))
-       return pairs[lane+1];
+  if (row.at % 5 >= 2) return empty;
+  const beam = row.items.find((o) => o.kind === "beam");
+  if (beam) return pairs[beam.lane + 1];
+  for (const lane of [0, -1, 1]) {
+    if (pondLane(row) !== lane && !row.items.some((o) => o.lane === lane))
+      return pairs[lane + 1];
   }
   return empty;
 }
@@ -285,4 +289,11 @@ export function pondLane(row: Row) {
     default:
       return null;
   }
+}
+
+// The warning and recoil agree even when the middle lane is blocked.
+export function escapeLane(row: Row, from: number) {
+  return [-1, 0, 1]
+    .filter((lane) => !row.items.some((o) => o.lane === lane))
+    .sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
 }

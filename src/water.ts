@@ -54,35 +54,53 @@ export function water(scene: T.Scene) {
         #include <colorspace_fragment>
       }`,
   });
-  const pond = new T.Mesh(new T.PlaneGeometry(2.6,4.6), surface);
-  pond.rotation.x = -Math.PI/2;
-  pond.position.y = .019;
-  const spray = new T.InstancedMesh(new T.SphereGeometry(1,7,5),
-    new T.MeshBasicMaterial({transparent:true,opacity:.91,depthWrite:false}),64);
-  spray.frustumCulled=false;
+  const pond = new T.Mesh(new T.PlaneGeometry(2.6, 4.6), surface);
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.y = 0.019;
+  const spray = new T.InstancedMesh(
+    new T.SphereGeometry(1, 7, 5),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.91,
+      depthWrite: false,
+    }),
+    64,
+  );
+  spray.frustumCulled = false;
   scene.add(spray);
   const drop = new T.Object3D();
-  for(let i=0;i<64;i++)
-    spray.setColorAt(i,new T.Color([0xeaffff,0x68cdf7,0xa2edff][i%3]));
-  return {pond, update(r:Run){
-    clock.value=r.elapsed;
-    const age=(r.waterTime-r.slow)*step;
-    const z=r.distance-r.waterAt;
-    hit.value.set(r.waterX*laneWidth,z,r.slow?age:-1);
-    spray.visible=r.slow>0 && age<.72;
-    if(!spray.visible)return;
-    for(let i=0;i<64;i++){
-      const side=i%2?1:-1;
-      const t=age-(i%8)*.026;
-      const speed=1.5+(i*17%23)*.088;
-      const height=t*(speed-6.9*t);
-      const radius=height>0?.019+(i*7%11)*.0035:0;
-      drop.position.set(hit.value.x+side*(.21+t*(1+i%7*.53)),.057+height,z-.42+t*((i%5)-2)-i%8*.11);
-      drop.scale.set(radius,radius*(1.2+Math.abs(speed-13.8*t)*.38),radius);
-      drop.rotation.z=-side*Math.atan2(2,speed-13.8*t);
-      drop.updateMatrix();
-      spray.setMatrixAt(i,drop.matrix);
-    }
-    spray.instanceMatrix.needsUpdate=true;
-  }};
+  for (let i = 0; i < 64; i++)
+    spray.setColorAt(i, new T.Color([0xeaffff, 0x68cdf7, 0xa2edff][i % 3]));
+  return {
+    pond,
+    update(r: Run) {
+      clock.value = r.elapsed;
+      const age = (r.waterTime - r.slow) * step;
+      const z = r.distance - r.waterAt;
+      hit.value.set(r.waterX * laneWidth, z, r.slow ? age : -1);
+      spray.visible = r.slow > 0 && age < 0.72;
+      if (!spray.visible) return;
+      for (let i = 0; i < 64; i++) {
+        const side = i % 2 ? 1 : -1;
+        const t = age - (i % 8) * 0.026;
+        const speed = 1.5 + ((i * 17) % 23) * 0.088;
+        const height = t * (speed - 6.9 * t);
+        const radius = height > 0 ? 0.019 + ((i * 7) % 11) * 0.0035 : 0;
+        drop.position.set(
+          hit.value.x + side * (0.21 + t * (1 + (i % 7) * 0.53)),
+          0.057 + height,
+          z - 0.42 + t * ((i % 5) - 2) - (i % 8) * 0.11,
+        );
+        drop.scale.set(
+          radius,
+          radius * (1.2 + Math.abs(speed - 13.8 * t) * 0.38),
+          radius,
+        );
+        drop.rotation.z = -side * Math.atan2(2, speed - 13.8 * t);
+        drop.updateMatrix();
+        spray.setMatrixAt(i, drop.matrix);
+      }
+      spray.instanceMatrix.needsUpdate = true;
+    },
+  };
 }

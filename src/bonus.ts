@@ -3,7 +3,7 @@ import { altitude, isWall, laneWidth, treats } from "./course";
 import type { Run } from "./game";
 
 // One shared atlas for the coin replacements, including the gold rim.
-function token(letter="") {
+function token(letter = "") {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 192;
   const c = canvas.getContext("2d")!;
@@ -17,9 +17,9 @@ function token(letter="") {
   c.font = "126px system-ui";
   c.textAlign = "center";
   c.textBaseline = "middle";
-  if(letter){
-    c.fillStyle="#fffbd8";
-    c.font="900 112px system-ui";
+  if (letter) {
+    c.fillStyle = "#fffbd8";
+    c.font = "900 112px system-ui";
   }
   c.fillText(letter || "💩", 96, 101);
   const map = new T.CanvasTexture(canvas);
@@ -29,7 +29,7 @@ function token(letter="") {
 
 export function bonus(scene: T.Scene) {
   const icon = token();
-  const letters = new Map<string,T.SpriteMaterial>();
+  const letters = new Map<string, T.SpriteMaterial>();
   const badge = new T.Sprite(icon);
   badge.scale.setScalar(1.16);
   scene.add(badge);
@@ -80,12 +80,16 @@ export function bonus(scene: T.Scene) {
   rainbow.scale.set(1.28, 0.704, 1);
   scene.add(rainbow);
   return (run: Run) => {
-    const {at,lane,letter}=run.hunt;
-    badge.visible=!!at;
-    if(at){
-      if(!letters.has(letter))letters.set(letter,token(letter));
-      badge.material=letters.get(letter)!;
-      badge.position.set(lane*laneWidth,1.08+0.12*Math.sin(run.distance*.55),run.distance-at);
+    const { at, lane, letter } = run.hunt;
+    badge.visible = !!at;
+    if (at) {
+      if (!letters.has(letter)) letters.set(letter, token(letter));
+      badge.material = letters.get(letter)!;
+      badge.position.set(
+        lane * laneWidth,
+        1.08 + 0.12 * Math.sin(run.distance * 0.55),
+        run.distance - at,
+      );
     }
     let used = 0;
     for (const row of run.rows) {
@@ -99,7 +103,7 @@ export function bonus(scene: T.Scene) {
         sprite.scale.setScalar(isWall(row) ? 0.9 : 0.82);
         sprite.position.set(
           trail[i].lane * laneWidth,
-          (isWall(row) ? altitude+0.85 : 0.51) +
+          (isWall(row) ? altitude + 0.85 : 0.51) +
             0.11 * Math.sin(run.distance + i),
           z,
         );

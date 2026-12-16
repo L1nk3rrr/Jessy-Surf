@@ -3,6 +3,7 @@ import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
   pondLane,
+  escapeLane,
   treats,
   approachBone,
   descent,
@@ -67,6 +68,29 @@ export class Run {
     return (this.slow ? 0.6 : 1) * (this.rainbow ? 1.25 : 1);
   }
   scaredUntil = 0;
+  fright = 0;
+  get monsterWarning() {
+    let nearest;
+    for (const row of this.rows) {
+      const gap = row.at - this.distance;
+      if (
+        row.skipped ||
+        row.hit ||
+        gap <= 0 ||
+        gap > Math.max(21, this.pace * this.speedFactor * 1.35)
+      )
+        continue;
+      if (!nearest || row.at < nearest.at) nearest = row;
+    }
+    if (
+      !nearest ||
+      !nearest.items.some((i) => i.kind === "monster" && i.lane === this.lane)
+    )
+      return "";
+    const delta = escapeLane(nearest, this.lane) - this.lane;
+    const arrow = (delta < 0 ? "←" : "→").repeat(Math.abs(delta));
+    return "Дуля! Зміни смугу " + arrow;
+  }
   get fleeing() {
     return this.scaredUntil > this.distance;
   }
@@ -157,6 +181,7 @@ export class Run {
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
     if (this.stumble) this.stumble--;
     if (this.danger) this.danger--;
+    if (this.fright) this.fright--;
     if (this.splash) this.splash--;
     if (this.shieldBreak) this.shieldBreak--;
     if (this.carry) {
@@ -235,8 +260,7 @@ export class Run {
           patch &&
           !isWall(row) &&
           !this.rows.some(
-            (other) =>
-              isWall(other) && patchNearFlight(other.at, row.at - 20),
+            (other) => isWall(other) && patchNearFlight(other.at, row.at - 20),
           )
         ) {
           patch.at = row.at - 20;
@@ -245,11 +269,12 @@ export class Run {
         }
       }
       if (
-        (this.flying && !row.launched && row.at < this.flightEnd+24) ||
+        (this.flying && !row.launched && row.at < this.flightEnd + 24) ||
         this.reserved(row.at) ||
         (isWall(row) &&
           (this.reserved(row.at - approachBone) ||
-            (row.at - approachBone <= this.encounterAt && row.at + descent >= this.encounterAt) ||
+            (row.at - approachBone <= this.encounterAt &&
+              row.at + descent >= this.encounterAt) ||
             this.reserved(row.at + descent)))
       )
         row.skipped = true;
@@ -267,10 +292,14 @@ export class Run {
         this.flightEnd = row.at + descent;
         // Reserve the entire flight and a reaction window on landing.
         for (const other of this.rows)
-          if (other !== row && other.at > row.at && other.at < this.flightEnd+24)
-            other.skipped=true;
-        for(const patch of this.patches)
-          if(patchNearFlight(row.at,patch.at))patch.skipped=true;
+          if (
+            other !== row &&
+            other.at > row.at &&
+            other.at < this.flightEnd + 24
+          )
+            other.skipped = true;
+        for (const patch of this.patches)
+          if (patchNearFlight(row.at, patch.at)) patch.skipped = true;
         this.sliding = this.velocity = 0;
       }
       if (!row.skipped && !this.carry) {
@@ -314,12 +343,8 @@ export class Run {
       );
       if (monster) {
         // Recoil to the nearest open side, even when protected by a shield.
-        const safe = [-1, 0, 1].filter(
-          (l) => !row.items.some((o) => o.lane === l),
-        );
-        this.lane =
-          safe.sort((a, b) => Math.abs(a - this.x) - Math.abs(b - this.x))[0] ??
-          0;
+        this.lane = escapeLane(row, this.x);
+        this.fright = ticks(1.2);
         this.scaredUntil = row.at + 1.5;
       }
       if (this.shielded) {
@@ -333,7 +358,12 @@ export class Run {
         this.stumble = 36;
       }
     }
-    this.points+=this.hunt.update(this.rows,this.distance,this.x,this.y,
-      this.flying || !!this.carry || this.anyaZ > -60);
+    this.points += this.hunt.update(
+      this.rows,
+      this.distance,
+      this.x,
+      this.y,
+      this.flying || !!this.carry || this.anyaZ > -60,
+    );
   }
 }

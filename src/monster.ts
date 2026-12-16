@@ -57,5 +57,39 @@ export function monster() {
     new T.MeshStandardMaterial({ vertexColors: true }),
   );
   mesh.castShadow = true;
+  // Paint the blocked lane directly in front of the fist.
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 320;
+  const c = canvas.getContext("2d")!;
+  const fade = c.createLinearGradient(0, 0, 0, 320);
+  fade.addColorStop(0, "#ca2137de");
+  fade.addColorStop(1, "#e4364400");
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 192, 320);
+  c.fillStyle = "#ffba52";
+  for (let y = 0; y < 240; y += 41) {
+    c.globalAlpha = 1 - y / 270;
+    for (const x of [3, 172]) c.fillRect(x, y, 17, 25);
+  }
+  c.globalAlpha = 1;
+  c.lineCap = "round";
+  c.lineWidth = 20;
+  c.strokeStyle = "#fff6dc";
+  c.beginPath();
+  c.moveTo(58, 103);
+  c.lineTo(134, 191);
+  c.moveTo(58, 191);
+  c.lineTo(134, 103);
+  c.stroke();
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  const warning = new T.Mesh(
+    new T.PlaneGeometry(2.12, 3.8),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  );
+  warning.rotation.x = -Math.PI / 2;
+  warning.position.set(0, 0.032, 1.9);
+  mesh.add(warning);
   return mesh;
 }
