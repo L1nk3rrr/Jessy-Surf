@@ -93,6 +93,11 @@ export function mudEffects(scene: T.Scene) {
         (burst ? 0.75 : 0.1) + t * (1 - t) * (3 + (i % 4)),
         Math.sin(angle) * r + t * 2,
       );
+      if (!burst) {
+        const side = i % 2 ? 1 : -1;
+        transform.position.set(run.x * laneWidth + side * (0.32 + t * (0.8 + (i % 5) * 0.35)),
+          0.08 + t * (1 - t) * (1.3 + i % 3), t * (2 + (i % 4) * 0.82));
+      }
       transform.scale.setScalar((0.09 + 0.035 * (i % 3)) * (1 - t));
       transform.updateMatrix();
       drops.setMatrixAt(i, transform.matrix);
