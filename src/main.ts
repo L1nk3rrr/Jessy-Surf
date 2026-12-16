@@ -6,6 +6,7 @@ import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
 const view = createScene(canvas);
+const points=document.querySelector("#points")!;
 const perf = document.querySelector("#perf")!;
 const button = document.querySelector("button")!;
 const meters = document.querySelector("#meters")!;
@@ -36,7 +37,7 @@ function update() {
   best.textContent =
     (phase === "caught" ? metres + " м   ·   " : "") + "Рекорд " + high + " м";
   if (phase === "caught")
-    mudHint.textContent = "Ковзань у багнюці: " + run.mudSlides;
+    mudHint.textContent = Math.floor(run.points)+" очок · 💩 "+run.snacks+" · Ковзань: " + run.mudSlides;
   if (phase === "paused") mudHint.textContent = "3 лапки захищають від удару";
   button.textContent = {
     ready: "Старт ▶",
@@ -125,13 +126,17 @@ function frame(now: number) {
   if (document.body.dataset.phase !== run.phase) update();
   view.actors(run, now);
   view.mud(run);
+  view.bonus(run)
+  const total=Math.floor(run.points+1e-8)+" оч.  ·  💩 "+run.snacks+"  ×"+run.multiplier
+  if(points.textContent!==total)points.textContent=total
+  points.classList.toggle("lit",run.rainbow>0)
   if (charge.dataset.charges !== String(run.charges)) {
     charge.dataset.charges = String(run.charges);
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
   view.draw(run.distance, run.x, run.rows,run.flying?run.y:0);
-  const info = run.flying?"Політ • ← →":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
+  const info = run.flying?"Політ • збирай 💩":run.rows.some(row=>isWall(row)&&!row.skipped&&!row.launched&&row.at-run.distance<36)?"Кісточка дає політ!":run.shieldBreak
     ? "Щит поглинув удар!"
     : run.splash && run.shielded
       ? "Брудна Джессі!"

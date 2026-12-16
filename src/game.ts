@@ -1,7 +1,7 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
-  approachBone,descent,altitude,isWall,createPatches,
+  treats,approachBone,descent,altitude,isWall,createPatches,
   createCourse,
   Trail,
   metres,
@@ -42,6 +42,11 @@ export class Run {
   patches = createPatches();
   launchHeight=0;flightEnd=0
   get flying(){ return this.flightEnd>this.distance }
+  rainbow=0
+  multiplier=1
+  snacks=0
+  points=0
+  get speedFactor(){return this.rainbow?1.25:1}
   charges = 0;
   mudSlides = 0;
   splash = 0;
@@ -100,11 +105,15 @@ export class Run {
 
   tick() {
     if (this.phase !== "running") return;
+    const before=this.distance
+    const rate=this.speedFactor
     if (this.carry) this.distance += this.pace * step * boost.speedMultiplier;
     else {
-      this.distance += metres(this.elapsed + step) - metres(this.elapsed);
-      this.elapsed += step;
+      this.distance += metres(this.elapsed + step*rate) - metres(this.elapsed);
+      this.elapsed += step*rate;
     }
+    this.points+=(this.distance-before)*this.multiplier
+    if(this.rainbow&&!--this.rainbow)this.multiplier=1
     this.x = approach(this.x, this.lane, 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
@@ -128,7 +137,8 @@ export class Run {
     this.y = Math.max(0, this.y + this.velocity * step);
     if (!this.y) this.velocity = 0;}
 
-    if (!--this.wait) {
+    this.wait-=rate;
+    if(this.wait<=.00001){
       if (Math.abs(this.x - this.anyaLane) < 0.45) {
         this.lane = this.anyaLane;
         this.y = this.velocity = this.sliding = this.danger = 0;
@@ -189,6 +199,18 @@ export class Run {
         this.launchHeight=this.y;row.launched=true
         this.flightEnd=row.at+descent
         this.sliding=this.velocity=0
+      }
+      if(!row.skipped&&!this.carry){
+        const trail=treats(row)
+        for(let i=0;i<trail.length;i++){
+          const snack=trail[i]
+          if((row.eaten&(1<<i))||Math.abs(toWall+snack.offset)>.85||Math.abs(this.x-snack.lane)>.44)continue
+          if(isWall(row)?(!this.flying||this.y<2.8):this.y>.65)continue
+          row.eaten|=1<<i
+          this.snacks++
+          this.multiplier=Math.min(5,this.multiplier+1)
+          this.rainbow=ticks(4)
+        }
       }
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
         continue;

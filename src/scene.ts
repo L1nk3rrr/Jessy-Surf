@@ -1,3 +1,4 @@
+import {bonus} from "./bonus";
 import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
@@ -133,7 +134,7 @@ export function createScene(canvas: HTMLCanvasElement) {
         resize();
       }
     },
-    actors: actors(scene),
+    actors: actors(scene),bonus:bonus(scene),
     mud: mudEffects(scene),
     draw(distance: number, lane: number, rows: Row[],lift:number) {
       for (let i = 0; i < rows.length; i++) {

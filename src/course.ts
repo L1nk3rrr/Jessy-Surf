@@ -15,7 +15,7 @@ function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
     items: items.map(([lane, kind]) => ({ lane, kind })),
-    launched:false,
+    eaten:0,launched:false,
     pattern: 0,
     hit: false,
     skipped: false,
@@ -118,7 +118,7 @@ export class Trail {
       row.items = patterns[index].items;
       row.pattern = index;
       row.at = this.last += gap;
-      row.launched=row.skipped = row.hit = false;
+      row.eaten=0;row.launched=row.skipped = row.hit = false;
       return;
     }
     row.at = this.last += gap;
@@ -131,3 +131,14 @@ export const approachBone=16
 export const descent=18
 export const altitude=3.45
 export const isWall=(row:Row)=>row.items[0]?.kind==="wall"
+
+export const airTrail=[{offset:-8,lane:-1},{offset:0,lane:0},{offset:8,lane:-1}]
+const left=[{offset:-12,lane:-1}]
+const right=[{offset:-12,lane:1}]
+const empty:typeof left=[]
+export function treats(row:Row){
+ if(isWall(row))return airTrail
+ if(row.pattern===1||row.pattern===3)return left
+ if(row.pattern===6)return right
+ return empty
+}

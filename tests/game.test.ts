@@ -265,3 +265,23 @@ test('a bone in every lane lifts Jessie over the full-width pile and lands safel
   assert.equal(r.flying,false)
  }
 })
+test("air pickups stack points and speed, freeze on pause and expire",()=>{
+ const r=start()
+ r.distance=154;r.x=r.lane=-1
+ advance(r,1)
+ assert.equal(r.snacks,1)
+ assert.equal(r.multiplier,2)
+ r.act('right')
+ advance(r,.6)
+ assert.equal(r.multiplier,3)
+ r.act('left')
+ advance(r,.65)
+ assert.equal(r.snacks,3)
+ const left=r.rainbow
+ r.phase="paused";advance(r,5);assert.equal(r.rainbow,left)
+ r.phase="running";r.act("right")
+ advance(r,4.1)
+ assert.equal(r.speedFactor,1)
+ assert.equal(r.multiplier,1)
+ assert.ok(r.points>130)
+})
