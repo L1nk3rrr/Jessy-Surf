@@ -180,7 +180,9 @@ try {
     await click();
     await advance(500);
     await move("Right");
-    await advance(2100);
+    await advance(1550);
+    await screenshot("shore");
+    await advance(550);
     assert.match(await page.textContent("#message"), /Вода/);
     await screenshot("water");
     await page.reload();

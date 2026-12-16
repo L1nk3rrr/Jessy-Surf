@@ -139,6 +139,7 @@ function frame(now: number) {
   if (document.body.dataset.phase !== run.phase) update();
   view.actors(run, now);
   view.mud(run);
+  view.updateWater(run);
   view.bonus(run);
   const total =
     Math.floor(run.points + 1e-8) +

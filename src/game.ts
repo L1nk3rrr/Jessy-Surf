@@ -51,6 +51,9 @@ export class Run {
   get flying() {
     return this.flightEnd > this.distance;
   }
+  readonly waterTime = ticks(1.6);
+  waterAt = 0;
+  waterX = 0;
   slow = 0;
   rainbow = 0;
   multiplier = 1;
@@ -268,7 +271,9 @@ export class Run {
           this.y < 0.09
         ) {
           row.wet = true;
-          this.slow = ticks(1.6);
+          this.slow = this.waterTime;
+          this.waterAt = this.distance;
+          this.waterX = this.x;
         }
         const trail = treats(row);
         for (let i = 0; i < trail.length; i++) {

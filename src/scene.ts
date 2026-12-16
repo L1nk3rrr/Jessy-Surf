@@ -1,3 +1,4 @@
+import { water } from "./water";
 import { monster } from "./monster";
 import { bonus } from "./bonus";
 import { valley, timber } from "./valley";
@@ -100,25 +101,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     scene.add(gate);
     return gate;
   });
-  const poolSurface = new T.MeshStandardMaterial({
-    color: 0x249add,
-    emissive: 0x063650,
-    roughness: 0.14,
-  });
-  const lip = new T.MeshBasicMaterial({ color: 0x98eee8 });
-  const pond = new T.Mesh(new T.CircleGeometry(1, 40), poolSurface);
-  pond.rotation.x = -Math.PI / 2;
-  pond.scale.set(1.08, 1.94, 1);
-  pond.position.y = 0.018;
-  for (const [x, y, r] of [
-    [0, 0, 0.98],
-    [0.21, 0.34, 0.29],
-    [-0.31, -0.42, 0.19],
-  ]) {
-    const ripple = new T.Mesh(new T.RingGeometry(r - 0.036, r, 32), lip);
-    ripple.position.set(x, y, 0.006);
-    pond.add(ripple);
-  }
+  const { pond, update: updateWater } = water(scene);
   const troll = monster();
   const beam = new T.Group();
   const board = new T.Mesh(
@@ -215,6 +198,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     actors: actors(scene),
     bonus: bonus(scene),
     mud: mudEffects(scene),
+    updateWater,
     draw(distance: number, lane: number, rows: Row[], lift: number) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
