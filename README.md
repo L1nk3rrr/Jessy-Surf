@@ -2,7 +2,7 @@
 
 Jessie Surf is a browser-based 3D endless runner. Help Jessie dodge bushes, jump over logs and roll in cow pats as Slavik chases her down a park trail with a towel.
 
-The first playable build uses simple shapes, keyboard controls and touch gestures. The target platform is GitHub Pages.
+[Play Jessie Surf](https://l1nk3rrr.github.io/Jessy-Surf/) with keyboard controls or touch gestures.
 
 ## Contributing
 
@@ -31,3 +31,9 @@ With Chrome installed and the production preview running on port 4173, run `npm 
 Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful rolls fill the paw meter. The turquoise shield absorbs one obstacle hit. Passing a patch without rolling is safe.
 
 For a quick test, roll in the middle at 12 m and 42 m, jump over the log and low bush between pickups, then roll on the right at 73 m. See the [Stage 2 handoff](docs/handoffs/04-mud-shield.md).
+
+## Release checks
+
+The first 300 m teach the controls. The course then varies and accelerates up to 16 m/s. Append `?seed=1975` to reproduce the browser scenario or `?seed=1975&markers` to replay it with primitive markers. The best distance stays in this browser.
+
+Run `npm run models` to regenerate the GLB files from the local geometry definitions. The original photos and video are not required. Run `npm run test:browser` against a running preview, or set GAME_URL to the deployed site. See [the character handoff](docs/handoffs/07-characters.md).

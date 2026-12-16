@@ -29,7 +29,15 @@ try {
         } while (ms > 0);
       };
     });
-    await page.goto("http://127.0.0.1:4173/Jessy-Surf/");
+    const url = process.env.GAME_URL || "http://127.0.0.1:4173/Jessy-Surf/";
+    const target = new URL(url);
+    target.searchParams.set("seed", "1975");
+    await page.goto(target.href);
+    if (!url.includes("markers"))
+      await page.waitForSelector(
+        "body[data-anya=loaded][data-jessie=loaded][data-slavik=loaded]",
+        { timeout: 10000 },
+      );
     const advance = (ms) => page.evaluate((delta) => window.advance(delta), ms);
     const phase = () => page.getAttribute("body", "data-phase");
     const score = () => page.textContent("#meters");
@@ -138,6 +146,12 @@ try {
       if (key) await move(key);
     }
     assert.equal(await score(), "300 м");
+    await advance(5500);
+    assert.match(await page.textContent("#message"), /×1,5/);
+    await screenshot("carry");
+    await advance(4000);
+    assert.equal(await phase(), "running");
+    assert.doesNotMatch(await page.textContent("#message"), /×1,5/);
     assert.deepEqual(errors, []);
     console.log(
       mobile ? "Touch" : "Keyboard",

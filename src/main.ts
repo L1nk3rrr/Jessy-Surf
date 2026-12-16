@@ -2,16 +2,10 @@ import { seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
 import { Run, step, type Action } from "./game";
-import anya from "../design/characters/anya.json";
-import jessie from "../design/characters/jessie.json";
-import slavik from "../design/characters/slavik.json";
 import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
 const view = createScene(canvas);
-const player = view.marker(jessie.placeholder.color);
-const helper = view.marker(anya.placeholder.color);
-const pursuer = view.marker(slavik.placeholder.color);
 const perf = document.querySelector("#perf")!;
 const button = document.querySelector("button")!;
 const meters = document.querySelector("#meters")!;
@@ -129,9 +123,7 @@ function frame(now: number) {
     acc -= step;
   }
   if (document.body.dataset.phase !== run.phase) update();
-  player(run.x, 0, run.carry ? 1.28 : run.y, run.rolling ? 0.48 : 1);
-  pursuer(run.slavikX, run.phase === "caught" ? 0.7 : run.gap, 0, 1.03);
-  helper(run.anyaLane, run.anyaZ, 0, 1.12);
+  view.actors(run, now);
   view.mud(run);
   if (charge.dataset.charges !== String(run.charges)) {
     charge.dataset.charges = String(run.charges);

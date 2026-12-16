@@ -3,7 +3,7 @@
   "displayName": "Jessie",
   "role": "player",
   "placeholder": { "shape": "capsule", "color": "#F59335" },
-  "model": null,
+  "model": "models/jessie.glb",
   "visualTargets": {
     "silhouette": "Low, elongated body, short legs, large upright ears and a full tail curling over the back",
     "coat": "Black saddle, golden tan head and thighs, cream cheeks, chest and white toes",

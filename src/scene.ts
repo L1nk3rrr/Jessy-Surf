@@ -1,3 +1,4 @@
+import { actors } from "./actors";
 import { mudEffects } from "./mud";
 import { bounds, createCourse, laneWidth, type Row } from "./course";
 import * as T from "three";
@@ -6,13 +7,54 @@ export function createScene(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   const scene = new T.Scene();
   const sky = 0xa2e5f4;
-  scene.background = new T.Color(sky);
+  const backdrop = document.createElement("canvas");
+  backdrop.width = 1024;
+  backdrop.height = 512;
+  const ctx = backdrop.getContext("2d")!;
+  const blue = ctx.createLinearGradient(0, 0, 0, 205);
+  blue.addColorStop(0, "#67cff3");
+  blue.addColorStop(1, "#e3f9eb");
+  ctx.fillStyle = blue;
+  ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillStyle = "#ffffffaa";
+  for (const [x, y] of [
+    [325, 39],
+    [778, 65],
+    [498, 124],
+    [90, 115],
+  ]) {
+    ctx.beginPath();
+    for (const [dx, dy, r] of [
+      [-25, 0, 18],
+      [0, -8, 26],
+      [28, 0, 17],
+    ])
+      ctx.ellipse(x + dx, y + dy, r, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const skyTexture = new T.CanvasTexture(backdrop);
+  skyTexture.colorSpace = T.SRGBColorSpace;
+  scene.background = skyTexture;
+  for (let i = 0; i < 9; i++) {
+    const hill = new T.Mesh(
+      new T.IcosahedronGeometry(1, 1),
+      new T.MeshBasicMaterial({
+        fog: false,
+        color: i % 2 ? 0x89cfc9 : 0x9cdbce,
+      }),
+    );
+    hill.scale.set(19, 5 + ((i * 7) % 7.5), 6);
+    hill.position.set((i - 4) * 16, -2, -67 + (i % 3) * 2);
+    scene.add(hill);
+  }
   scene.fog = new T.Fog(sky, 20, 66);
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 85);
   camera.position.set(0, 5.2, 8.6);
   camera.lookAt(0, 1.1, -3);
   let limit = 1.6;
   function resize() {
+    skyTexture.repeat.x = Math.min(1, innerWidth / innerHeight / 2);
+    skyTexture.offset.x = (1 - skyTexture.repeat.x) / 2;
     camera.aspect = innerWidth / innerHeight;
     camera.fov = Math.max(
       54,
@@ -84,27 +126,28 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
   }
 
-  function marker(color: string) {
-    const body = new T.Mesh(
-      new T.CapsuleGeometry(0.42, 0.55, 6, 16),
-      new T.MeshStandardMaterial({ color, roughness: 0.65 }),
+  const flowers = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1),
+    new T.MeshBasicMaterial(),
+    240,
+  );
+  scene.add(flowers);
+  for (let i = 0; i < 240; i++) {
+    const k = i % 48;
+    const flower = k % 4 === 0;
+    transform.position.set(
+      (k % 2 ? 1 : -1) * (4.1 + ((k * k * 17) % 31) * 0.075),
+      flower ? 0.14 : 0.05,
+      6 - i * 0.25,
     );
-    const shadow = new T.Mesh(
-      new T.CircleGeometry(0.55, 24),
-      new T.MeshBasicMaterial({
-        color: 0x733e24,
-        transparent: true,
-        opacity: 0.24,
-      }),
+    transform.scale.set(0.11, flower ? 0.11 : 0.14, 0.11);
+    transform.rotation.z = k * 0.63;
+    transform.updateMatrix();
+    flowers.setMatrixAt(i, transform.matrix);
+    flowers.setColorAt(
+      i,
+      new T.Color(flower ? 0xfff9c5 : k % 3 ? 0x67b955 : 0xeff375),
     );
-    shadow.rotation.x = -Math.PI / 2;
-    scene.add(body, shadow);
-    return (x: number, z: number, y = 0, scale = 1) => {
-      body.position.set(x * laneWidth, y + 0.695 * scale, z);
-      body.scale.y = scale;
-      shadow.position.set(x * laneWidth, 0.025, z);
-      body.visible = shadow.visible = z > -58 && z < 7;
-    };
   }
   // Allocate geometry once and reuse each obstacle on the next lap.
   const wood = new T.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -163,7 +206,7 @@ export function createScene(canvas: HTMLCanvasElement) {
         resize();
       }
     },
-    marker,
+    actors: actors(scene),
     mud: mudEffects(scene),
     draw(distance: number, lane: number, rows: Row[]) {
       for (let i = 0; i < rows.length; i++) {
@@ -179,7 +222,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       }
       camera.position.x = lane * Math.max(0, 1 - camera.aspect) * 1.4;
       marks.position.z = distance % 3;
-      trees.position.z = trunks.position.z = distance % 12;
+      flowers.position.z = trees.position.z = trunks.position.z = distance % 12;
       renderer.render(scene, camera);
     },
   };

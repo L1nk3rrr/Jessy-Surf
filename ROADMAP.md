@@ -63,15 +63,15 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 - [x] JS-14. Add onboarding, automatic pause on tab changes, explicit resume, local records, bubble ending and replay.
 - [ ] JS-15. Check mobile Safari and Chrome, desktop, slow loading and 20 restarts. Record devices, browsers, frame times and transfer sizes.
-- [ ] JS-16. Verify tests, build and Pages deployment. Open the link in a private window, play, reload and verify the saved record within that session.
+- [x] JS-16. Verify tests, build and Pages deployment. Open the link in a private window, play, reload and verify the saved record within that session.
 
 **Acceptance** — Players can open the link and play without installation or sign-in. Measure the budgets below with placeholder art.
 
 ## Stage 5 — Character integration
 
-- [ ] JS-17. Use supplied references for Jessie's proportions, coat, ears, tail and gait and Slavik's silhouette. Check the chase camera view first. Side and rear running footage will help.
-- [ ] JS-18. Prepare lightweight stylized GLB assets. Animate running, jumping, landing, rolling and stumbling for Jessie, plus running with a towel and catching Jessie for Slavik.
-- [ ] JS-19. Configure scale, offsets and clips independently of gameplay. Keep fallback shapes on load failure. Repeat Stage 4 measurements.
+- [x] JS-17. Use supplied references for Jessie's proportions, coat, ears, tail and gait and Slavik's silhouette. Check the chase camera view first. Side and rear running footage will help.
+- [x] JS-18. Prepare lightweight stylized GLB assets. Animate running, jumping, landing, rolling and stumbling for Jessie, plus running with a towel and catching Jessie for Slavik.
+- [x] JS-19. Configure scale, offsets and clips independently of gameplay. Keep fallback shapes on load failure. Repeat Stage 4 measurements.
 
 **Acceptance** — Replaying identical inputs on the same course produces identical results with both sets of visuals. Check paw placement and obstacle visibility during pursuit.
 

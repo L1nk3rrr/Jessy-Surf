@@ -4,7 +4,7 @@
   "role": "pursuer",
   "goal": "Catch Jessie and give her a bath.",
   "placeholder": { "shape": "capsule", "color": "#315DB5" },
-  "model": null,
+  "model": "models/slavik.glb",
   "visualTargets": {
     "hair": "Short dark brown sides with a longer, swept, slightly tousled top",
     "glasses": "Thick black rounded rectangular frames with broad temples",

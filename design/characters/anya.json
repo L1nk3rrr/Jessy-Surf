@@ -3,7 +3,7 @@
   "displayName": "Anya",
   "role": "helper",
   "placeholder": { "shape": "capsule", "color": "#AD52CF" },
-  "model": null,
+  "model": "models/anya.glb",
   "visualTargets": {
     "hair": "Very long, straight brown hair with lighter ends",
     "outfit": "Black long-sleeve top, white tiered skirt and white trainers",

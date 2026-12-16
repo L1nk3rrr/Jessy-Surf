@@ -34,6 +34,7 @@ export class Run {
   slavikX = 0;
   gap = 3.2;
   danger = 0;
+  stumble = 0;
   carry = 0;
   wait = 0;
   anyaLane = 0;
@@ -100,6 +101,7 @@ export class Run {
     this.x = approach(this.x, this.lane, 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
+    if (this.stumble) this.stumble--;
     if (this.danger) this.danger--;
     if (this.splash) this.splash--;
     if (this.shieldBreak) this.shieldBreak--;
@@ -179,7 +181,10 @@ export class Run {
         continue;
       }
       if (this.danger) this.phase = "caught";
-      else this.danger = ticks(5);
+      else {
+        this.danger = ticks(5);
+        this.stumble = 36;
+      }
     }
   }
 }
