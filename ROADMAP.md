@@ -45,9 +45,9 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 ## Stage 2 — Mud and protection
 
-- [ ] JS-08. Add cow pats, splash feedback, three paw indicators and a visible shield.
-- [ ] JS-09. Offer a safe lane and a rewarding detour with time to finish rolling before jumping.
-- [ ] JS-10. Test skipped patches, duplicate charges, shield use during pursuit and restart resets.
+- [x] JS-08. Add cow pats, splash feedback, three paw indicators and a visible shield.
+- [x] JS-09. Offer a safe lane and a rewarding detour with time to finish rolling before jumping.
+- [x] JS-10. Test skipped patches, duplicate charges, shield use during pursuit and restart resets.
 
 **Acceptance** — A new player can explain how to charge the shield and tell when it breaks. Check visibility and frequency if players ignore the detour.
 

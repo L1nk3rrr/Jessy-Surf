@@ -53,7 +53,47 @@ try {
       ])
         await cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
     }
+    const charges = () => page.getAttribute("#charge", "data-charges");
+    const screenshot = (name) =>
+      page.screenshot({
+        path:
+          "/tmp/stage2-" + name + (mobile ? "-mobile" : "-desktop") + ".png",
+      });
     await click();
+    await advance(550);
+    await screenshot("patch");
+    await advance(450);
+    await move("Down");
+    await advance(250);
+    assert.equal(await charges(), "1");
+    await advance(900);
+    await move("Up");
+    await advance(1850);
+    await move("Down");
+    await advance(300);
+    assert.equal(await charges(), "2");
+    await advance(1800);
+    await move("Right");
+    await advance(1000);
+    await move("Down");
+    await advance(250);
+    assert.equal(await charges(), "3");
+    await advance(350);
+    await screenshot("shield");
+    await move("Left");
+    await advance(1200);
+    assert.match(await page.textContent("#message"), /Щит поглинув/);
+    assert.equal(await charges(), "0");
+    assert.equal(await phase(), "running");
+    await advance(900);
+    await move("Down");
+    await advance(4800);
+    assert.equal(await phase(), "caught");
+    assert.match(await page.textContent("#mudHint"), /4$/);
+    await click();
+    await advance(0);
+    assert.equal(await charges(), "0");
+    console.log("Roll, shield, protected hit, results and reset passed");
     await advance(2700);
     assert.match(await page.textContent("#message"), /Славік/);
     await click();

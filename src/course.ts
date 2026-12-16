@@ -51,3 +51,24 @@ export function touches(row: Row, distance: number, x: number, feet: number) {
   }
   return false;
 }
+
+// Give every detour at least 12 m before the next hurdle for a roll and jump.
+export function createPatches() {
+  const layout: [number, Lane][] = [
+    [12, 0],
+    [42, 0],
+    [73, 1],
+    [100, 0],
+    [128, 1],
+    [157, -1],
+    [186, 0],
+    [213, -1],
+    [264, -1],
+  ];
+  return layout.map(([at, lane]) => ({
+    at,
+    lane,
+    used: false,
+    skipped: false,
+  }));
+}

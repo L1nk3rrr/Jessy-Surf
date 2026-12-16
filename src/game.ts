@@ -1,12 +1,20 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
-import { createCourse, loopLength, speed, touches } from "./course.ts";
+import {
+  createPatches,
+  createCourse,
+  loopLength,
+  speed,
+  touches,
+} from "./course.ts";
 
 const boost = anya.encounter;
 export const step = 1 / 120;
 
 const approachTime = boost.minimumNoticeSeconds;
 const ticks = (seconds: number) => Math.round(seconds / step);
+export const splashTicks = ticks(0.55);
+export const breakTicks = ticks(1.2);
 const approach = (value: number, goal: number, rate: number) =>
   value +
   Math.sign(goal - value) * Math.min(Math.abs(goal - value), rate * step);
@@ -27,6 +35,16 @@ export class Run {
   wait = 0;
   anyaLane = 0;
   rows = createCourse();
+  patches = createPatches();
+  charges = 0;
+  mudRolls = 0;
+  splash = 0;
+  shieldBreak = 0;
+
+  get shielded() {
+    return this.charges === 3;
+  }
+
   private encounterAt = 0;
   private clearUntil = 0;
   private random: () => number;
@@ -66,6 +84,8 @@ export class Run {
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
     if (this.danger) this.danger--;
+    if (this.splash) this.splash--;
+    if (this.shieldBreak) this.shieldBreak--;
     if (this.carry) {
       this.updateCourse();
       if (!--this.carry) this.schedule();
@@ -94,24 +114,51 @@ export class Run {
     this.updateCourse();
   }
 
+  // Hide both obstacles and pickups on the reserved stretch for Anya.
+  private reserved(at: number) {
+    return (
+      (at >= this.encounterAt - speed * approachTime - 1 &&
+        at <= this.encounterAt + speed * boost.clearExitSeconds + 1) ||
+      at <= this.clearUntil + 1
+    );
+  }
+
   private updateCourse() {
+    for (const patch of this.patches) {
+      if (patch.at < this.distance - 8) {
+        patch.at += loopLength;
+        patch.used = patch.skipped = false;
+      }
+      if (this.reserved(patch.at)) patch.skipped = true;
+      if (
+        patch.skipped ||
+        patch.used ||
+        this.carry ||
+        !this.rolling ||
+        Math.abs(this.distance - patch.at) > 1.1 ||
+        Math.abs(this.x - patch.lane) > 0.42
+      )
+        continue;
+      patch.used = true;
+      this.mudRolls++;
+      this.splash = splashTicks;
+      if (!this.shielded) this.charges++;
+    }
     for (const row of this.rows) {
       if (row.at < this.distance - 8) {
         row.at += loopLength;
         row.hit = row.skipped = false;
       }
-      // Reserve the approach before it enters the camera. Include the
-      // deepest obstacle's contact margin when reserving the landing.
-      if (
-        (row.at >= this.encounterAt - speed * approachTime - 1 &&
-          row.at <= this.encounterAt + speed * boost.clearExitSeconds + 1) ||
-        (this.clearUntil && row.at <= this.clearUntil + 1)
-      )
-        row.skipped = true;
+      if (this.reserved(row.at)) row.skipped = true;
       if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
         continue;
       if (!touches(row, this.distance, this.x, this.y)) continue;
       row.hit = true;
+      if (this.shielded) {
+        this.charges = 0;
+        this.shieldBreak = breakTicks;
+        continue;
+      }
       if (this.danger) this.phase = "caught";
       else this.danger = ticks(5);
     }

@@ -25,3 +25,9 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Je
 Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to roll or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet the purple marker for a carry sprint.
 
 With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the Stage 1 handoff](docs/handoffs/03-stage-one.md).
+
+## Mud shield
+
+Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful rolls fill the paw meter. The turquoise shield absorbs one obstacle hit. Passing a patch without rolling is safe.
+
+For a quick test, roll in the middle at 12 m and 42 m, jump over the log and low bush between pickups, then roll on the right at 73 m. See the [Stage 2 handoff](docs/handoffs/04-mud-shield.md).

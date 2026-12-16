@@ -1,3 +1,4 @@
+import { mudEffects } from "./mud";
 import { bounds, createCourse, laneWidth, type Row } from "./course";
 import * as T from "three";
 
@@ -148,6 +149,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   });
   return {
     marker,
+    mud: mudEffects(scene),
     draw(distance: number, lane: number, rows: Row[]) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],

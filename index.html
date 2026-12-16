@@ -33,23 +33,32 @@
     <header>
       <h1>
         <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
-          <ellipse cx="6" cy="17" rx="4" ry="6" />
-          <ellipse cx="15" cy="9" rx="4" ry="6" />
-          <ellipse cx="25" cy="9" rx="4" ry="6" />
-          <ellipse cx="34" cy="17" rx="4" ry="6" />
-          <path
-            d="M7 31Q7 26 15 20Q20 15 25 20Q33 26 33 31C33 40 23 35 20 35S7 40 7 31"
-          /></svg
+          <g id="paw">
+            <ellipse cx="6" cy="17" rx="4" ry="6" />
+            <ellipse cx="15" cy="9" rx="4" ry="6" />
+            <ellipse cx="25" cy="9" rx="4" ry="6" />
+            <ellipse cx="34" cy="17" rx="4" ry="6" />
+            <path
+              d="M7 31Q7 26 15 20Q20 15 25 20Q33 26 33 31C33 40 23 35 20 35S7 40 7 31"
+            />
+          </g></svg
         >Jessie Surf
       </h1>
       <strong id="meters">0 м</strong>
     </header>
+    <div id="charge">
+      <svg viewBox="0 0 40 40"><use href="#paw" /></svg>
+      <svg viewBox="0 0 40 40"><use href="#paw" /></svg>
+      <svg viewBox="0 0 40 40"><use href="#paw" /></svg>
+      <b></b>
+    </div>
     <div id="message" role="status"></div>
     <section>
       <h2></h2>
       <div class="legend">
         <span>Джессі</span><span>Славік</span><span>Аня</span>
       </div>
+      <p id="mudHint">↓ Перекат у ліпешці<br />3 лапки захищають від удару</p>
       <button type="button">Старт</button>
       <small>← → смуга　 ↑ стрибок　 ↓ перекат</small>
       <small class="touch">Свайпни вбік, угору або вниз</small>

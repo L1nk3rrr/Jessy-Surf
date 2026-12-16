@@ -163,3 +163,75 @@ test("earliest scheduled encounter reserves a full carry and a safe exit across 
   assert.ok(Math.abs(r.distance - 430) < 1e-6);
   assert.equal(r.rows[4].skipped, false);
 });
+
+test("only rolling on a patch counts, at most once per lap", () => {
+  const r = start();
+  advance(r, 1.4);
+  assert.equal(r.charges, 0);
+  const s = start();
+  s.act("left");
+  advance(s, 1);
+  s.act("roll");
+  advance(s, 0.4);
+  assert.equal(s.mudRolls, 0);
+  const t = start();
+  advance(t, 1);
+  t.act("roll");
+  advance(t, 0.4);
+  assert.equal(t.mudRolls, 1);
+  assert.equal(t.charges, 1);
+  t.distance += 299;
+  t.act("roll");
+  advance(t, 0.8);
+  assert.equal(t.mudRolls, 2);
+  assert.equal(t.charges, 2);
+});
+test("centre detour allows a roll before the log, right lane stays clear", () => {
+  for (const detour of [false, true]) {
+    const r = start();
+    r.distance = 94;
+    if (!detour) r.act("right");
+    advance(r, 0.6);
+    if (detour) r.act("roll");
+    advance(r, 1.15);
+    if (detour) r.act("jump");
+    advance(r, 0.6);
+    assert.equal(r.danger, 0);
+    assert.equal(r.charges, Number(detour));
+  }
+});
+test("full shield cannot stack and absorbs one hit before pursuit penalty", () => {
+  const r = start();
+  r.charges = 3;
+  advance(r, 1);
+  r.act("roll");
+  advance(r, 0.5);
+  assert.equal(r.charges, 3);
+  assert.equal(r.mudRolls, 1);
+  r.danger = 300;
+  advance(r, 1.1);
+  assert.equal(r.phase, "running");
+  assert.equal(r.danger, 168);
+  assert.equal(r.charges, 0);
+  assert.ok(r.shieldBreak > 0);
+  advance(r, 3.2);
+  assert.equal(r.danger > 0, true);
+  assert.equal(r.phase, "running");
+  advance(r, 3.2);
+  assert.equal(r.phase, "caught");
+  const fresh = start();
+  assert.equal(
+    fresh.charges + fresh.mudRolls + fresh.shieldBreak + fresh.splash,
+    0,
+  );
+});
+test("Anya preserves charge and prevents pickups while carrying", () => {
+  const r = start();
+  r.charges = 2;
+  r.wait = 1;
+  r.tick();
+  r.act("roll");
+  advance(r, 4);
+  assert.equal(r.charges, 2);
+  assert.equal(r.mudRolls, 0);
+});

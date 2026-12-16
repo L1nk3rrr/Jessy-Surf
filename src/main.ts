@@ -15,10 +15,17 @@ const button = document.querySelector("button")!;
 const meters = document.querySelector("#meters")!;
 const message = document.querySelector("#message")!;
 const title = document.querySelector("h2")!;
+const charge = document.querySelector<HTMLElement>("#charge")!;
+const label = charge.querySelector("b")!;
+const paws = charge.querySelectorAll("svg");
+const mudHint = document.querySelector("#mudHint")!;
 let run = new Run();
 function update() {
   const phase = run.phase;
   document.body.dataset.phase = phase;
+  if (phase === "caught")
+    mudHint.textContent = "Перекатів у ліпешках: " + run.mudRolls;
+  if (phase === "paused") mudHint.textContent = "3 лапки захищають від удару";
   button.textContent = {
     ready: "Старт ▶",
     running: "Ⅱ",
@@ -107,20 +114,32 @@ function frame(now: number) {
   player(run.x, 0, run.carry ? 1.28 : run.y, run.rolling ? 0.48 : 1);
   pursuer(run.slavikX, run.phase === "caught" ? 0.7 : run.gap, 0, 1.03);
   helper(run.anyaLane, run.anyaZ, 0, 1.12);
+  view.mud(run);
+  if (charge.dataset.charges !== String(run.charges)) {
+    charge.dataset.charges = String(run.charges);
+    paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
+    label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
+  }
   view.draw(run.distance, run.x, run.rows);
-  const info = run.carry
-    ? "Аня • ×1,5"
-    : run.anyaZ > -50
-      ? "Аня • " + ["ліворуч", "по центру", "праворуч"][run.anyaLane + 1]
-      : run.danger
-        ? "Славік поруч!"
-        : run.distance < 20
-          ? "↑ Перестрибни колоду"
-          : run.distance >= 36 && run.distance < 53
-            ? "↑ Перестрибни низький кущ"
-            : run.distance >= 66 && run.distance < 84
-              ? "← Обійди високий кущ →"
-              : "";
+  const info = run.shieldBreak
+    ? "Щит поглинув удар!"
+    : run.splash && run.shielded
+      ? "Брудна Джессі!"
+      : run.distance < 13 && !run.mudRolls
+        ? "↓ Перекат у ліпешці"
+        : run.carry
+          ? "Аня • ×1,5"
+          : run.anyaZ > -50
+            ? "Аня • " + ["ліворуч", "по центру", "праворуч"][run.anyaLane + 1]
+            : run.danger
+              ? "Славік поруч!"
+              : run.distance < 20
+                ? "↑ Перестрибни колоду"
+                : run.distance >= 36 && run.distance < 53
+                  ? "↑ Перестрибни низький кущ"
+                  : run.distance >= 66 && run.distance < 84
+                    ? "← Обійди високий кущ →"
+                    : "";
   if (message.textContent !== info) message.textContent = info;
   const score = Math.floor(run.distance + 1e-8) + " м";
   if (meters.textContent !== score) meters.textContent = score;
