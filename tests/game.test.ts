@@ -63,7 +63,7 @@ test("carry covers 60 m, clears pursuit and locks input until safe release", () 
   assert.equal(r.carry, 0);
   assert.ok(Math.abs(r.distance - before - 60) < 1e-6);
   assert.equal(r.x + r.y + r.danger, 0);
-  assert.ok(r.barrier - r.distance >= 20);
+  assert.ok(r.rows.every((row) => row.skipped || row.at - r.distance >= 20));
   r.act("left");
   advance(r, 0.25);
   assert.equal(r.x, -1);
@@ -75,4 +75,91 @@ test("missing Anya starts another interval without penalty", () => {
   r.tick();
   assert.equal(r.carry, 0);
   assert.equal(r.wait * step, 50);
+});
+
+test("repeat the entire stretch twice without a hit and miss Anya", () => {
+  const r = start();
+  r.anyaLane = -1;
+  const rows = r.rows.slice();
+  for (let lap = 0; lap < 2; lap++) {
+    const actions = [
+      [2.15, "jump"],
+      [5.35, "jump"],
+      [7, "right"],
+      [13.95, "jump"],
+      [16.75, "jump"],
+      [18, "left"],
+      [21, "right"],
+      [23.3, "left"],
+      [23.6, "left"],
+      [27.45, "jump"],
+      [29, "right"],
+    ] as const;
+    let time = 0;
+    for (const [at, action] of actions) {
+      advance(r, at - time);
+      assert.equal(r.danger, 0);
+      r.act(action);
+      time = at;
+    }
+    advance(r, 30 - time);
+    assert.equal(r.phase, "running");
+    assert.ok(Math.abs(r.distance - (lap + 1) * 300) < 1e-6);
+    assert.ok(r.rows.every((row, i) => row === rows[i] && !row.hit));
+  }
+});
+test("early landing and late launch clip the log, a centred jump clears it", () => {
+  for (const [launch, hit] of [
+    [1.86, true],
+    [2.12, false],
+    [2.4, true],
+  ] as const) {
+    const r = start();
+    advance(r, launch);
+    r.act("jump");
+    advance(r, 2.7 - launch);
+    assert.equal(r.rows[0].hit, hit);
+    assert.equal(r.phase, "running");
+  }
+});
+test("actual lateral position matters when changing lanes in midair at a tall bush", () => {
+  for (const [time, hit] of [
+    [8.5, false],
+    [8.68, true],
+  ] as const) {
+    const r = start();
+    r.distance = 83;
+    r.act("jump");
+    advance(r, time - 8.3);
+    r.act("left");
+    advance(r, 9 - time);
+    assert.equal(r.rows[2].hit, hit);
+  }
+});
+test("prolonged contact across adjacent bushes only counts once", () => {
+  const r = start();
+  r.distance = 170;
+  advance(r, 0.06);
+  const remaining = r.danger;
+  assert.ok(remaining > 0);
+  r.act("right");
+  advance(r, 0.2);
+  assert.equal(r.phase, "running");
+  assert.equal(r.danger, remaining - 24);
+});
+
+test("earliest scheduled encounter reserves a full carry and a safe exit across the loop", () => {
+  const r = new Run(() => 0);
+  r.phase = "running";
+  r.distance = 300;
+  r.wait -= 30 / step;
+  r.act("left");
+  advance(r, 5);
+  assert.equal(r.carry, 4 / step);
+  advance(r, 6);
+  assert.equal(r.carry, 0);
+  assert.equal(r.phase, "running");
+  assert.equal(r.danger, 0);
+  assert.ok(Math.abs(r.distance - 430) < 1e-6);
+  assert.equal(r.rows[4].skipped, false);
 });

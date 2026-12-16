@@ -1,3 +1,4 @@
+import { bounds, createCourse, laneWidth, type Row } from "./course";
 import * as T from "three";
 
 export function createScene(canvas: HTMLCanvasElement) {
@@ -97,22 +98,66 @@ export function createScene(canvas: HTMLCanvasElement) {
     shadow.rotation.x = -Math.PI / 2;
     scene.add(body, shadow);
     return (x: number, z: number, y = 0, scale = 1) => {
-      body.position.set(x * 2.4, y + 0.695 * scale, z);
+      body.position.set(x * laneWidth, y + 0.695 * scale, z);
       body.scale.y = scale;
-      shadow.position.set(x * 2.4, 0.025, z);
+      shadow.position.set(x * laneWidth, 0.025, z);
       body.visible = shadow.visible = z > -58 && z < 7;
     };
   }
-  const hurdle = new T.Mesh(
-    box,
-    new T.MeshStandardMaterial({ color: 0xb04e2a }),
-  );
-  hurdle.scale.set(2, 0.72, 0.55);
-  scene.add(hurdle);
+  // Allocate geometry once and reuse each obstacle on the next lap.
+  const wood = new T.CylinderGeometry(0.5, 0.5, 1, 12);
+  wood.rotateZ(Math.PI / 2);
+  const bark = new T.MeshStandardMaterial({
+    color: 0x9a4622,
+    flatShading: true,
+  });
+  const ends = new T.MeshStandardMaterial({ color: 0xffcd86 });
+  const leaves = new T.DodecahedronGeometry(0.5);
+  const hedge = new T.MeshStandardMaterial({
+    color: 0x117d50,
+    flatShading: true,
+  });
+  const shrub = new T.MeshStandardMaterial({
+    color: 0x66ae23,
+    flatShading: true,
+  });
+  const obstacles = createCourse().map((row) => {
+    const group = new T.Group();
+    for (const { lane, kind } of row.items) {
+      const size = bounds[kind];
+      const shape =
+        kind === "log"
+          ? new T.Mesh(wood, [bark, ends, ends])
+          : new T.Mesh(leaves, kind === "tall" ? hedge : shrub);
+      shape.scale.set(size.width, size.height, size.depth);
+      shape.position.set(lane * laneWidth, size.height / 2, 0);
+      group.add(shape);
+      if (kind !== "log") {
+        for (const side of [-1, 1]) {
+          const sprig = shape.clone();
+          sprig.scale.multiplyScalar(0.61);
+          sprig.position.x += side * size.width * 0.24;
+          sprig.position.y *= 0.6;
+          sprig.position.z = 0.2;
+          group.add(sprig);
+        }
+      }
+    }
+    scene.add(group);
+    return group;
+  });
   return {
     marker,
-    hurdle,
-    draw(distance: number, lane: number) {
+    draw(distance: number, lane: number, rows: Row[]) {
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i],
+          group = obstacles[i];
+        const z = distance - row.at;
+        group.visible = !row.skipped && z > -65 && z < 5;
+        group.position.z = z;
+        // Tip struck obstacles out of the way so the chase remains visible.
+        group.scale.y = row.hit ? 0.12 : 1;
+      }
       camera.position.x = lane * Math.max(0, 1 - camera.aspect) * 1.4;
       marks.position.z = distance % 3;
       trees.position.z = trunks.position.z = distance % 12;

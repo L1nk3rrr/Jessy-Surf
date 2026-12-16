@@ -5,40 +5,106 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  const page = await browser.newPage({
-    viewport: { width: 960, height: 600 },
-    hasTouch: true,
-  });
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:4173/Jessy-Surf/");
-  await page.waitForSelector("body[data-phase=ready]", { timeout: 5000 });
-  assert.deepEqual(errors, []);
-  await page.screenshot({ path: "/tmp/jessie-desktop.png" });
-  await page.locator("button").click();
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForTimeout(500);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "/tmp/jessie-mobile.png" });
-  const canvas = page.locator("canvas");
-  await canvas.dispatchEvent("pointerdown", {
-    pointerId: 1,
-    isPrimary: true,
-    clientX: 120,
-    clientY: 460,
-  });
-  await canvas.dispatchEvent("pointerup", {
-    pointerId: 1,
-    isPrimary: true,
-    clientX: 220,
-    clientY: 460,
-  });
-  await page.keyboard.press("Escape");
-  const score = await page.locator("#meters").textContent();
-  assert.notEqual(score, "0 м");
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator("#meters").textContent(), score);
-  assert.deepEqual(errors, []);
+  for (const mobile of [false, true]) {
+    const page = await browser.newPage({
+      viewport: mobile
+        ? { width: 390, height: 844 }
+        : { width: 960, height: 600 },
+      hasTouch: mobile,
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    // Control frame delivery only. The built game's input, simulation and
+    // renderer run unchanged, independent of host GPU speed.
+    await page.addInitScript(() => {
+      let now = 1000;
+      const callbacks = [];
+      window.requestAnimationFrame = (cb) => callbacks.push(cb);
+      window.advance = (ms) => {
+        do {
+          const delta = Math.min(200, ms);
+          now += delta;
+          ms -= delta;
+          for (const cb of callbacks.splice(0)) cb(now);
+        } while (ms > 0);
+      };
+    });
+    await page.goto("http://127.0.0.1:4173/Jessy-Surf/");
+    const advance = (ms) => page.evaluate((delta) => window.advance(delta), ms);
+    const phase = () => page.getAttribute("body", "data-phase");
+    const score = () => page.textContent("#meters");
+    await advance(0);
+    assert.equal(await phase(), "ready");
+    const click = () =>
+      mobile ? page.tap("button") : page.keyboard.press("Enter");
+    const cdp = await page.context().newCDPSession(page);
+    async function move(direction) {
+      if (!mobile) return page.keyboard.press("Arrow" + direction);
+      const [dx, dy] = {
+        Left: [-80, 0],
+        Right: [80, 0],
+        Up: [0, -80],
+        Down: [0, 80],
+      }[direction];
+      for (const [type, touchPoints] of [
+        ["touchStart", [{ x: 190, y: 560 }]],
+        ["touchMove", [{ x: 190 + dx, y: 560 + dy }]],
+        ["touchEnd", []],
+      ])
+        await cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    }
+    await click();
+    await advance(2700);
+    assert.match(await page.textContent("#message"), /Славік/);
+    await click();
+    const paused = await score();
+    await advance(500);
+    assert.equal(await score(), paused);
+    await click();
+    await advance(2650);
+    await move("Up");
+    await advance(2450);
+    assert.doesNotMatch(await page.textContent("#message"), /Славік/);
+    await advance(1200);
+    assert.match(await page.textContent("#message"), /Славік/);
+    await advance(2700);
+    assert.equal(await phase(), "caught");
+    await click();
+    await advance(0);
+    assert.equal(await score(), "0 м");
+    let time = 0;
+    for (const [at, key] of [
+      [2150, "Up"],
+      [5350, "Up"],
+      [7000, "Right"],
+      [13950, "Up"],
+      [16750, "Up"],
+      [18000, "Left"],
+      [21000, "Right"],
+      [23300, "Left"],
+      [23600, "Left"],
+      [27450, "Up"],
+      [29000, "Right"],
+      [30000, null],
+    ]) {
+      await advance(at - time);
+      time = at;
+      assert.equal(await phase(), "running");
+      assert.doesNotMatch(await page.textContent("#message"), /Славік/);
+      if (at === 7000)
+        await page.screenshot({
+          path: mobile ? "/tmp/stage1-mobile.png" : "/tmp/stage1-desktop.png",
+        });
+      if (key) await move(key);
+    }
+    assert.equal(await score(), "300 м");
+    assert.deepEqual(errors, []);
+    console.log(
+      mobile ? "Touch" : "Keyboard",
+      "recovery, capture, restart and clean 300 m passed",
+    );
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

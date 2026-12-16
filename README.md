@@ -2,7 +2,7 @@
 
 Jessie Surf is a browser-based 3D endless runner. Help Jessie dodge bushes, jump over logs and roll in cow pats as Slavik chases her down a park trail with a towel.
 
-The project is in planning. The first playable build will use simple shapes, keyboard controls and touch gestures. The target platform is GitHub Pages.
+The first playable build uses simple shapes, keyboard controls and touch gestures. The target platform is GitHub Pages.
 
 ## Contributing
 
@@ -20,8 +20,8 @@ The project is in planning. The first playable build will use simple shapes, key
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Jessy-Surf/. Run `npm test` for logic tests and `npm run build` for type checking and production output. Serve dist with `npm run preview`.
 
-## Movement prototype
+## First playable run
 
-Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to roll or descend and Escape to pause. On touchscreens swipe in those directions. Avoid the brown hurdle and meet the purple marker for a carry sprint.
+Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to roll or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet the purple marker for a carry sprint.
 
-With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the movement handoff](docs/handoffs/02-movement.md).
+With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the Stage 1 handoff](docs/handoffs/03-stage-one.md).

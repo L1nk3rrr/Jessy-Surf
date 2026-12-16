@@ -36,10 +36,10 @@ Keep tuning values together in configuration. Playtest the following starting va
 
 ## Stage 1 — First playable run
 
-- [ ] JS-04. Implement fixed-step movement, automatic running, lane changes, jumping and rolling. Map keys and swipes to shared actions. Prevent page scrolling during play.
-- [ ] JS-05. Handcraft a repeatable 30-second stretch introducing a log, low bush, tall bush and route choice.
-- [ ] JS-06. Separate collision volumes from meshes. Test jump edges, midair lane changes and prolonged contact.
-- [ ] JS-07. Implement pursuit, escape, capture, distance and restart without reloading.
+- [x] JS-04. Implement fixed-step movement, automatic running, lane changes, jumping and rolling. Map keys and swipes to shared actions. Prevent page scrolling during play.
+- [x] JS-05. Handcraft a repeatable 30-second stretch introducing a log, low bush, tall bush and route choice.
+- [x] JS-06. Separate collision volumes from meshes. Test jump edges, midair lane changes and prolonged contact.
+- [x] JS-07. Implement pursuit, escape, capture, distance and restart without reloading.
 
 **Acceptance** — On both input types, complete a clean stretch, recover from one hit, lose after two quick hits and restart at zero.
 

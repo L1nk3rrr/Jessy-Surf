@@ -104,22 +104,25 @@ function frame(now: number) {
     acc -= step;
   }
   if (document.body.dataset.phase !== run.phase) update();
-  const z = run.distance - run.barrier;
-  view.hurdle.position.set(run.barrierLane * 2.4, 0.36, z);
-  view.hurdle.visible = z > -55;
   player(run.x, 0, run.carry ? 1.28 : run.y, run.rolling ? 0.48 : 1);
   pursuer(run.slavikX, run.phase === "caught" ? 0.7 : run.gap, 0, 1.03);
   helper(run.anyaLane, run.anyaZ, 0, 1.12);
-  view.draw(run.distance, run.x);
+  view.draw(run.distance, run.x, run.rows);
   const info = run.carry
     ? "Аня • ×1,5"
     : run.anyaZ > -50
       ? "Аня • " + ["ліворуч", "по центру", "праворуч"][run.anyaLane + 1]
       : run.danger
         ? "Славік поруч!"
-        : "";
+        : run.distance < 20
+          ? "↑ Перестрибни колоду"
+          : run.distance >= 36 && run.distance < 53
+            ? "↑ Перестрибни низький кущ"
+            : run.distance >= 66 && run.distance < 84
+              ? "← Обійди високий кущ →"
+              : "";
   if (message.textContent !== info) message.textContent = info;
-  const score = Math.floor(run.distance) + " м";
+  const score = Math.floor(run.distance + 1e-8) + " м";
   if (meters.textContent !== score) meters.textContent = score;
   if (import.meta.env.DEV && ++frames >= 30) {
     perf.textContent = ((now - sample) / frames).toFixed(1) + " ms";

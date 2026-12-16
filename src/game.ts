@@ -1,8 +1,10 @@
 import anya from "../design/characters/anya.json" with { type: "json" };
 
+import { createCourse, loopLength, speed, touches } from "./course.ts";
+
 const boost = anya.encounter;
 export const step = 1 / 120;
-const speed = 10;
+
 const approachTime = boost.minimumNoticeSeconds;
 const ticks = (seconds: number) => Math.round(seconds / step);
 const approach = (value: number, goal: number, rate: number) =>
@@ -24,8 +26,9 @@ export class Run {
   carry = 0;
   wait = 0;
   anyaLane = 0;
-  barrier = 25;
-  barrierLane = 0;
+  rows = createCourse();
+  private encounterAt = 0;
+  private clearUntil = 0;
   private random: () => number;
 
   constructor(random = Math.random) {
@@ -36,6 +39,7 @@ export class Run {
   private schedule() {
     const [min, max] = boost.intervalSeconds;
     this.wait = ticks(min + this.random() * (max - min));
+    this.encounterAt = this.distance + this.wait * step * speed;
     this.anyaLane = Math.floor(this.random() * 3) - 1;
   }
 
@@ -63,6 +67,7 @@ export class Run {
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
     if (this.danger) this.danger--;
     if (this.carry) {
+      this.updateCourse();
       if (!--this.carry) this.schedule();
       return;
     }
@@ -76,32 +81,39 @@ export class Run {
         this.lane = this.anyaLane;
         this.y = this.velocity = this.rolling = this.danger = 0;
         this.carry = ticks(boost.durationSeconds);
-        this.barrier =
+        this.clearUntil =
           this.distance +
           speed *
             (boost.durationSeconds * boost.speedMultiplier +
-              boost.clearExitSeconds +
-              1);
+              boost.clearExitSeconds);
+        this.updateCourse();
         return;
       }
       this.schedule();
     }
+    this.updateCourse();
+  }
 
-    // One timing gate per hurdle. Reserve the approach to Anya for lane changes.
-    if (this.distance >= this.barrier) {
-      if (Math.abs(this.x - this.barrierLane) < 0.48 && this.y < 0.7) {
-        if (this.danger) this.phase = "caught";
-        else this.danger = ticks(5);
+  private updateCourse() {
+    for (const row of this.rows) {
+      if (row.at < this.distance - 8) {
+        row.at += loopLength;
+        row.hit = row.skipped = false;
       }
-      this.barrierLane = Math.floor(this.random() * 3) - 1;
-      this.barrier += 32;
+      // Reserve the approach before it enters the camera. Include the
+      // deepest obstacle's contact margin when reserving the landing.
       if (
-        this.barrier >=
-        this.distance + speed * (this.wait * step - approachTime)
+        (row.at >= this.encounterAt - speed * approachTime - 1 &&
+          row.at <= this.encounterAt + speed * boost.clearExitSeconds + 1) ||
+        (this.clearUntil && row.at <= this.clearUntil + 1)
       )
-        this.barrier =
-          this.distance +
-          speed * (this.wait * step + boost.clearExitSeconds + 1);
+        row.skipped = true;
+      if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
+        continue;
+      if (!touches(row, this.distance, this.x, this.y)) continue;
+      row.hit = true;
+      if (this.danger) this.phase = "caught";
+      else this.danger = ticks(5);
     }
   }
 }

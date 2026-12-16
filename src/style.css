@@ -150,3 +150,10 @@ small {
     padding: 8px 14px;
   }
 }
+@media (max-width: 520px) {
+  #message {
+    top: max(128px, 16%);
+    font-size: 16px;
+    padding: 8px 14px;
+  }
+}
