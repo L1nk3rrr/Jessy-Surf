@@ -12,7 +12,7 @@ export const bounds = {
   tall: { width: 1.98, height: 2.35, depth: 1.32 },
 };
 type Kind = keyof typeof bounds;
-type Lane = -1 | 0 | 1;
+export type Lane = -1 | 0 | 1;
 
 type Footprint = {
   lane: -1 | 1;
@@ -311,7 +311,7 @@ export class Trail {
       this.pending.push([0, 1, 3, 4, 7, 9][Math.floor(random() * 6)]);
     }
   }
-  next(target: Row, random: () => number) {
+  next(target: Row, random: () => number, recoveryGap?: (start: number, gap: number) => number) {
     const level = tier(this.last);
     const fresh = !this.pending.length;
     if (fresh) {
@@ -349,6 +349,8 @@ export class Trail {
     // A flight or sprint may remove the preceding row. Reserve the next
     // transition for every legal exit, including those unlocked by a skip.
     this.lanes = exits(candidate, [-1, 0, 1], 2);
+    if (rest && !isWall(candidate) && this.previous !== 5 && !patterns[this.previous].section)
+      gap = recoveryGap?.(this.last, gap) ?? gap;
     this.previous = index;
     Object.assign(target, candidate, { at: (this.last += gap) });
     return gap;
