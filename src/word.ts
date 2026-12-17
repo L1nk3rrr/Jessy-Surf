@@ -1,4 +1,4 @@
-import { isWall, pondLane, treats, type Row } from "./course.ts";
+import { isWall, pondLane, sectionOverlaps, treats, type Row } from "./course.ts";
 
 const words = [
   "ДЖЕССІ",
@@ -46,10 +46,10 @@ export class WordHunt {
       // Show only one letter. A missed one returns at the next safe gap.
       let nearest = Infinity;
       for (const row of rows) {
-        if (row.skipped || isWall(row) || row.at > distance + 65) continue;
+        if (row.skipped || row.section || isWall(row) || row.at > distance + 65) continue;
         const at = row.at - (row.at <= 278 ? 21 : 14);
         if (at < distance + 22 || at < this.next || at >= nearest) continue;
-        if (rows.some((r) => !r.skipped && Math.abs(r.at - at) < 9)) continue;
+        if (rows.some((r) => !r.skipped && sectionOverlaps(r, at - 9, at + 9))) continue;
         const snacks = treats(row);
         for (const lane of [0, 1, -1]) {
           if (

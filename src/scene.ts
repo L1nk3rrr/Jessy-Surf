@@ -133,6 +133,34 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
   const templates = patterns.map((row) => {
     const group = new T.Group();
+    const section = row.section;
+    if (section) {
+      const { lane, start, end, width } = section;
+      const x = lane * laneWidth;
+      const length = end - start;
+      const postDepth = 0.28;
+      const cap = new T.MeshStandardMaterial({ color: 0xffce74 });
+      const paint = new T.MeshStandardMaterial({ color: 0x417365 });
+      const insert = (
+        w: number, h: number, d: number, px: number, py: number,
+        pz: number, material: T.Material,
+      ) => {
+        const part = new T.Mesh(new T.BoxGeometry(w, h, d), material);
+        part.position.set(px, py, pz);
+        group.add(part);
+      };
+      for (let i = 0; i <= 8; i++) {
+        const z = -start - postDepth / 2 - (length - postDepth) * i / 8;
+        insert(width, 1.62, postDepth, x, 0.81, z, i % 8 ? paint : cap);
+      }
+      for (const side of [-1, 1])
+        for (const y of [0.55, 1.16])
+          insert(
+            0.13, 0.19, length, x + side * (width - 0.13) / 2,
+            y, -(start + end) / 2, paint,
+          );
+      return group;
+    }
     const water = pondLane(row);
     if (water !== null) {
       const waterMesh = pond.clone();
@@ -236,14 +264,14 @@ export function createScene(canvas: HTMLCanvasElement) {
           0.1 * Math.sin(distance * 0.72),
           z + approachBone,
         );
-        group.visible = !row.skipped && z > -65 && z < 5;
+        group.visible = !row.skipped && z > -65 && z < (row.section?.end ?? 0) + 5;
         group.position.z = z;
         if (group.visible)
           for (const child of group.children)
             if (child.name === "cart") child.position.z = cartShift(z);
         // Tip struck obstacles out of the way so the chase remains visible.
         group.scale.y =
-          row.hit && !row.items.some((o) => o.kind === "monster") ? 0.12 : 1;
+          row.hit && !row.section && !row.items.some((o) => o.kind === "monster") ? 0.12 : 1;
       }
       camera.position.y = 5.2 + lift * 0.83;
       camera.position.x = lane * Math.max(0, 1 - camera.aspect) * 1.4;

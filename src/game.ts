@@ -20,6 +20,7 @@ import {
   maxSpeed,
   speed,
   touches,
+  sectionOverlaps,
 } from "./course.ts";
 
 const patchNearFlight = (wall: number, at: number) =>
@@ -81,6 +82,7 @@ export class Run {
       if (
         row.skipped ||
         row.hit ||
+        row.section ||
         gap <= 0 ||
         gap > Math.max(21, this.pace * this.speedFactor * 1.35)
       )
@@ -273,13 +275,21 @@ export class Run {
       if (!this.shielded) this.charges++;
     }
     for (const row of this.rows) {
-      if (row.at < this.distance - 8 && !(row.launched && this.flying)) {
+      if (
+        row.at + (row.section?.end ?? 0) < this.distance - 8 &&
+        !(row.launched && this.flying)
+      ) {
         const gap = this.trail.next(row, this.random);
         const patch = this.patches.find((p) => p.at < this.distance - 8);
         if (
           gap >= 30 &&
           patch &&
           !isWall(row) &&
+          !row.section &&
+          !this.rows.some(
+            (other) =>
+              other.section && sectionOverlaps(other, row.at - 22, row.at - 18),
+          ) &&
           !this.rows.some(
             (other) => isWall(other) && patchNearFlight(other.at, row.at - 20),
           )
@@ -290,8 +300,17 @@ export class Run {
         }
       }
       if (
-        (this.flying && !row.launched && row.at < this.flightEnd + 24) ||
+        (this.flying &&
+          !row.launched &&
+          row.at + (row.section?.start ?? 0) < this.flightEnd + 24) ||
         this.reserved(row.at) ||
+        (row.section &&
+          (sectionOverlaps(
+            row,
+            this.encounterAt - maxSpeed * approachTime - 1,
+            this.encounterAt + maxSpeed * boost.clearExitSeconds + 1,
+          ) ||
+            row.at + row.section.start <= this.clearUntil + 1)) ||
         (isWall(row) &&
           (this.reserved(row.at - approachBone) ||
             (row.at - approachBone <= this.encounterAt &&
@@ -316,7 +335,7 @@ export class Run {
           if (
             other !== row &&
             other.at > row.at &&
-            other.at < this.flightEnd + 24
+            other.at + (other.section?.start ?? 0) < this.flightEnd + 24
           )
             other.skipped = true;
         for (const patch of this.patches)
@@ -368,7 +387,12 @@ export class Run {
     return this.phase === "caught";
   }
   private collide(row: Row) {
-    if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1) return;
+    if (
+      row.skipped ||
+      row.hit ||
+      (row.section ? this.flying || this.carry : Math.abs(row.at - this.distance) > 1)
+    )
+      return;
     if (!touches(row, this.distance, this.x, this.y, this.slideDepth)) return;
     row.hit = true;
     const monster = row.items.find(

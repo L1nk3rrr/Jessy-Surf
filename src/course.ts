@@ -14,6 +14,14 @@ export const bounds = {
 type Kind = keyof typeof bounds;
 type Lane = -1 | 0 | 1;
 
+export type Section = {
+  kind: "fence";
+  lane: -1 | 1;
+  start: number;
+  end: number;
+  width: number;
+};
+
 function row(at: number, ...items: [Lane, Kind][]) {
   return {
     at,
@@ -24,6 +32,7 @@ function row(at: number, ...items: [Lane, Kind][]) {
     pattern: 0,
     hit: false,
     skipped: false,
+    section: undefined as Section | undefined,
   };
 }
 
@@ -56,6 +65,15 @@ export function touches(
   feet: number,
   slide = 0,
 ) {
+  const section = row.section;
+  if (section) {
+    const offset = distance - row.at;
+    return (
+      offset > section.start - 0.32 &&
+      offset < section.end + 0.32 &&
+      Math.abs(x - section.lane) * laneWidth < section.width / 2 + 0.32
+    );
+  }
   // Jessie has a slightly forgiving footprint. One row can only count once,
   // even when a lane change crosses two adjacent bushes.
   for (const item of row.items) {
@@ -160,6 +178,19 @@ export const patterns = [
   }),
 ];
 
+const fences = ([-1, 1] as const).map((lane, i) => ({
+  ...row(0),
+  pattern: patterns.length + i,
+  section: { kind: "fence", lane, start: -12, end: 12, width: 1.5 } as Section,
+}));
+patterns.push(...fences);
+
+const sectionGap = 40;
+
+export const sectionOverlaps = (row: Row, start: number, end: number) =>
+  row.at + (row.section?.start ?? 0) <= end &&
+  row.at + (row.section?.end ?? 0) >= start;
+
 const routes = [
   ["LC", "RC", "JU", "JV", "CR", "CL", "LU", "RV"],
   ["LCJ", "JCR", "RCL", "LCR", "DCR", "DCL", "JCD", "DCJ"],
@@ -215,6 +246,7 @@ export const fastest = maxSpeed * 1.25;
 export function exits(row: Row, entries: number[], seconds: number) {
   return [-1, 0, 1].filter((lane) => {
     const kind = row.items.find((o) => o.lane === lane)?.kind;
+    if (row.section?.lane === lane) return false;
     if (kind === "monster" || kind === "cart" || kind === "tall") return false;
     // Steering can overlap landing. Allow reaction, then up to two lane
     // changes, and enough time to initiate the next vertical move.
@@ -234,6 +266,7 @@ export class Trail {
   private recent: string[] = [];
   private pending: number[] = [];
   private sinceFlight = 0;
+  private sinceSection = 0;
   private refill(random: () => number) {
     const level = tier(this.last);
     const candidates = routes[level].filter(
@@ -259,12 +292,23 @@ export class Trail {
   next(target: Row, random: () => number) {
     const level = tier(this.last);
     const fresh = !this.pending.length;
-    if (fresh) this.refill(random);
+    if (fresh) {
+      this.refill(random);
+      if (++this.sinceSection >= 5 && this.previous !== 5) {
+        this.sinceSection = 0;
+        const section = fences[Math.floor(random() * fences.length)];
+        this.previous = section.pattern;
+        this.lanes = exits(section, [-1, 0, 1], 2);
+        Object.assign(target, section, { at: (this.last += sectionGap) });
+        return sectionGap;
+      }
+    }
     const index = this.pending.shift()!;
     const candidate = patterns[index];
     const rest = index < intro.length;
     let gap = [32, 27, 23, 19, 15, 13, 12][level] + Math.floor(random() * 4);
     if (fresh) gap += level >= 4 ? 3 : 6;
+    if (patterns[this.previous].section) gap = Math.max(gap, sectionGap);
     if (rest) gap = Math.max(33, gap + 6);
     if (isWall(candidate) || this.previous === 5) gap = Math.max(gap, 43);
     // Budget for the fastest rainbow run. Extend a tight transition rather
@@ -302,7 +346,12 @@ const pairs = [-1, 0, 1].map((lane) => [
   { offset: -6, lane },
 ]);
 const empty: typeof airTrail = [];
+const sectionTreats = [-9, -5, -1, 3, 7, 11].map((offset) => ({
+  offset,
+  lane: 0,
+}));
 export function treats(row: Row) {
+  if (row.section) return sectionTreats;
   if (isWall(row)) return airTrail;
   if (row.at <= 278) {
     if ([0, 1, 2, 4].includes(row.pattern)) return singles[0];

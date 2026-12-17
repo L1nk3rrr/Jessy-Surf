@@ -294,6 +294,7 @@ function hint(r: Run) {
         !row.skipped &&
         row.at - r.distance > 0 &&
         row.at - r.distance < 22 &&
+        !row.section &&
         row.items.every((i) => i.kind === "beam"),
     )
   )
