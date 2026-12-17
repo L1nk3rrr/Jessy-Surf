@@ -19,22 +19,58 @@ export function gameAudio() {
   let running = false,
     loadingTrack = false,
     loadingBank = false;
-  const active = new Set<AudioBufferSourceNode>();
+  // One movement layer and one foreground layer. Duck music only briefly
+  // on significant events, never on every footstep or repeated pickup.
+  const active = new Map<string, AudioBufferSourceNode>();
+  let scoreGain: GainNode | undefined;
+  let quietUntil = 0;
+  let lastPickup = -Infinity;
   function play(name: Cue, pitch = 1, level = 1) {
     if (!ctx || !bank || !on.effects || (!running && name !== "caught")) return;
+    const now = ctx.currentTime;
+    const clock = performance.now() / 1000;
+    const movement =
+      name.startsWith("paw") ||
+      ["shoe", "turn", "wind", "land", "jump", "dive", "slide"].includes(name);
+    if (
+      movement &&
+      clock < quietUntil &&
+      (name.startsWith("paw") || name === "shoe" || name === "turn")
+    )
+      return;
+    if (name === "snack") {
+      if (clock - lastPickup < 0.175 || clock < quietUntil) return;
+      lastPickup = clock;
+    } else if (!movement) {
+      quietUntil = clock + 0.19;
+      const param = scoreGain?.gain;
+      if (param) {
+        param.cancelScheduledValues(now);
+        param.setTargetAtTime(0.108, now, 0.022);
+        param.setTargetAtTime(0.195, now + 0.2, 0.095);
+      }
+    }
+    if (movement && !name.startsWith("paw") && name !== "shoe")
+      quietUntil = Math.max(quietUntil, clock + 0.1);
+    const layer = movement ? "motion" : "event";
+    active.get(layer)?.stop();
     const source = ctx.createBufferSource(),
       gain = ctx.createGain();
     source.buffer = bank;
     source.playbackRate.value = pitch;
     gain.gain.value = level * 0.84;
     source.connect(gain).connect(bus);
-    active.add(source);
-    source.onended = () => active.delete(source);
+    active.set(layer, source);
+    source.onended = () => {
+      if (active.get(layer) === source) active.delete(layer);
+    };
     const [offset, length] = cues[name];
     source.start(0, offset, length);
   }
   function stopEffects() {
-    for (const source of active) source.stop();
+    for (const source of active.values()) source.stop();
+    lastPickup = -Infinity;
+    quietUntil = 0;
     active.clear();
   }
   function loop() {
@@ -43,7 +79,8 @@ export function gameAudio() {
     music.buffer = track;
     music.loop = true;
     const gain = ctx.createGain();
-    gain.gain.value = 0.31;
+    scoreGain = gain;
+    gain.gain.value = 0.195;
     music.connect(gain).connect(bus);
     music.start();
   }
@@ -67,7 +104,7 @@ export function gameAudio() {
       void ctx.resume().catch(() => {});
       if (on.effects && !bank && !loadingBank) {
         loadingBank = true;
-        load("foley.wav")
+        load("foley.wav?v=2")
           .then((b) => {
             bank = b;
             play("start");
@@ -79,7 +116,7 @@ export function gameAudio() {
       }
       if (on.music && !track && !loadingTrack) {
         loadingTrack = true;
-        load("park-dash.mp3")
+        load("park-dash.mp3?v=2")
           .then((b) => {
             track = b;
             loop();

@@ -3,17 +3,14 @@ import type cues from "./cues.json";
 export type Cue = keyof typeof cues;
 type Play = (cue: Cue, pitch?: number, level?: number) => void;
 const paws = ["paw0", "paw2", "paw1", "paw3"] as const;
-const notes = [
-  1, 1.12246, 1.33484, 1.49831, 1.68179, 1.49831, 1.33484, 1.12246,
-];
-
+const notes = [1, 1.035, 0.97, 1.07];
 // Read the simulation without changing its random stream or movement timing.
 export class Soundtrack {
   private stride = 0;
   private chasing = false;
   private chaseAt = 0;
   private gustAt = 0;
-  private boosted = false;
+
   private foot = 0;
   private lane = 0;
   private mud = 0;
@@ -47,19 +44,22 @@ export class Soundtrack {
     }
     if (this.chasing && !r.danger && !r.carry) this.play("clear", 0.91, 0.54);
     this.chasing = !!r.danger;
-    if (r.rainbow && !this.boosted && !r.flying) this.play("wind", 1.3, 0.74);
-    this.boosted = !!r.rainbow;
+
     if (r.snacks !== this.snacks) {
       this.snacks = r.snacks;
       // Triple pickups are only 150 ms apart at top speed.
-      this.play("snack", notes[(this.snacks - 1) % notes.length], r.flying ? 0.46 : 0.78);
+      this.play(
+        "snack",
+        notes[(this.snacks - 1) % notes.length],
+        r.flying ? 0.46 : 0.78,
+      );
     }
     if (r.hunt.count !== this.letters) {
       this.letters = r.hunt.count;
       this.play(r.hunt.letter ? "letter" : "word");
     }
     if (r.lane !== this.lane && !r.fleeing && !r.carry)
-      this.play("turn", 1, 0.5);
+      this.play("turn", 1, 0.32);
     this.lane = r.lane;
     this.edge("shield", r.shielded);
     this.edge("break", !!r.shieldBreak);
@@ -77,7 +77,7 @@ export class Soundtrack {
     }
     if (!r.flying) this.gustAt = 0;
     else if (r.distance >= this.gustAt && r.flightEnd - r.distance > 8) {
-      this.play("wind", 1, 0.53);
+      this.play("wind", 1, 0.21);
       this.gustAt = r.distance + 1.6 * r.pace * r.speedFactor;
     }
     this.edge("jump", !!r.y && !r.flying && !r.carry);
@@ -96,7 +96,7 @@ export class Soundtrack {
         this.play(
           paws[this.foot],
           0.96 + this.foot * 0.028,
-          this.foot % 2 ? 0.44 : 0.64,
+          this.foot % 2 ? 0.32 : 0.47,
         );
     }
     if (this.stride > stride + 2) this.stride = stride;

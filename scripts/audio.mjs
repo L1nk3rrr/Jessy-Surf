@@ -1,4 +1,4 @@
-// Original score and Foley for Jessie Surf. The game ships the rendered assets.
+// Original score and CC0 Foley for Jessie Surf. The game ships the rendered assets.
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 const sr = 24000,
@@ -127,7 +127,7 @@ for (let k = 0; k < 32; k++) {
       for (const dt of [0, 0.013, 0.024])
         noise(at + dt, 0.153, 0.21, 0.9, 0.3, 4);
     }
-    if (!bridge || i % 4 === 2)
+    if (!bridge && i % 4 === 2)
       noise(
         at,
         i === 14 ? 0.13 : 0.052,
@@ -152,18 +152,18 @@ for (let k = 0; k < 32; k++) {
         0.011,
       );
     }
-    if ((bridge ? [0, 7] : [2, 7, 10, 14]).includes(i))
+    if ((bridge ? [0, 7] : [2, 10]).includes(i))
       chord.forEach((note, j) =>
-        pluck(at + j * 0.007, note, 0.055, bridge ? 0.84 : 0.226, 0.4),
+        pluck(at + j * 0.007, note, 0.038, bridge ? 0.84 : 0.226, 0.4),
       );
     let note = leads[k % 8][i];
     if (k >= 8 && k < 16 && i % 4 !== 0) note = 0;
-    if (bridge) note = 0;
+    if (bridge || k % 4 === 3 || i % 2) note = 0;
     if (note) {
       const pitch = note - (k >= 8 && k < 16 ? 12 : 0);
-      pluck(at, pitch, 0.115, 0.45);
-      pluck(at + beat * 0.75, pitch, 0.029, 0.42, 0.3);
-      if (k >= 24) pluck(at, pitch - 12, 0.056, 0.34);
+      pluck(at, pitch, 0.072, 0.36);
+      pluck(at + beat * 0.75, pitch, 0.012, 0.42, 0.3);
+      if (k >= 24) pluck(at, pitch - 12, 0.026, 0.34);
     }
     if (k % 8 === 7 && i === 12) noise(at, 0.46, 0.25, 0.5, 0.08, -0.13, 0.45);
   }
@@ -196,114 +196,68 @@ function cue(name, duration, peak, draw) {
   buffers.push(samples);
   cursor += samples.length + 480;
 }
-for (let i = 0; i < 4; i++)
-  cue("paw" + i, 0.145, 0.27, () => {
-    const pitch = 134 + random() * 60;
-    bend(0.005, 0.072, 0.44, pitch, 76);
-    noise(0.001, 0.105, 1, 0.43, 0.06, 4);
-    for (let j = 0; j < 3; j++)
-      noise(0.014 + j * 0.009, 0.019, 0.37, 0.78, 0.28);
-    noise(0.032, 0.096, 0.42, 0.18, 0.012);
+// Trim leading silence and fade the end of each take before packing.
+function take(name, file, duration, peak, rate = 1) {
+  const job = spawnSync("ffmpeg", [
+    "-v",
+    "error",
+    "-i",
+    "design/foley/" + file + ".ogg",
+    "-af",
+    "highpass=f=75,lowpass=f=7200,silenceremove=start_periods=1:start_threshold=-47dB:start_silence=0.004",
+    "-ar",
+    String(Math.round(sr / rate)),
+    "-ac",
+    "1",
+    "-f",
+    "f32le",
+    "-",
+  ]);
+  if (job.status !== 0) throw Error(job.stderr.toString());
+  const raw = new Float32Array(
+    job.stdout.buffer,
+    job.stdout.byteOffset,
+    job.stdout.length / 4,
+  );
+  cue(name, duration, peak, () => {
+    const n = Math.min(raw.length, samples.length);
+    for (let i = 0; i < n; i++)
+      samples[i] = raw[i] * Math.min(1, (n - i) / (sr * 0.035));
   });
-cue("land", 0.26, 0.55, () => {
-  bend(0, 0.18, 0.55, 172, 54);
-  noise(0.004, 0.19, 1, 0.53, 0.025);
-  noise(0.048, 0.19, 0.72, 0.24, 0.02);
-});
-cue("shoe", 0.2, 0.36, () => {
-  bend(0, 0.16, 0.42, 118, 54);
-  noise(0, 0.18, 1, 0.38, 0.032);
-  noise(0.062, 0.12, 0.58, 0.68, 0.14);
-});
-cue("slide", 0.54, 0.48, () => {
-  noise(0, 0.5, 1, 0.27, 0.03, 1.9, 0.04);
-  noise(0.08, 0.44, 0.49, 0.69, 0.12, 3, 0.06);
-  bend(0, 0.2, 0.11, 149, 72);
-});
-cue("turn", 0.16, 0.27, () => noise(0, 0.16, 1, 0.48, 0.054, 2, 0.07));
-cue("jump", 0.32, 0.42, () => {
-  bend(0.01, 0.27, 0.26, 282, 710, 2.4);
-  noise(0, 0.27, 1, 0.36, 0.065, 2, 0.07);
-});
-cue("dive", 0.22, 0.31, () => {
-  noise(0, 0.21, 1, 0.38, 0.03, 2, 0.04);
-  bend(0, 0.18, 0.17, 530, 155);
-});
-cue("water", 0.92, 0.78, () => {
-  noise(0, 0.41, 1.35, 0.27, 0.015, 3, 0.014);
-  noise(0.022, 0.65, 0.74, 0.92, 0.16, 3.8, 0.05);
-  noise(0.11, 0.73, 0.68, 0.42, 0.083, 3, 0.075);
-  for (let i = 0; i < 118; i++) {
-    const t = random() ** 1.65 * 0.77,
-      f = 280 + random() ** 1.8 * 2200;
-    bend(t, 0.025 + random() * 0.067, 0.14 * (1 - t), f, f * 1.35);
-    noise(t, 0.046, 0.33 * (1 - t), 0.88, 0.21);
-  }
-});
-cue("mud", 0.64, 0.8, () => {
-  noise(0, 0.31, 1.25, 0.25, 0.016);
-  for (let i = 0; i < 35; i++) {
-    const t = random() ** 1.4 * 0.48,
-      f = 65 + random() * 225;
-    bend(
-      t,
-      0.064 + random() * 0.09,
-      0.36 * (1 - t),
-      f,
-      f * (i % 3 ? 2.3 : 0.43),
-      3,
-    );
-    noise(t, 0.085, 0.73, 0.37, 0.04);
-  }
-  bend(0.22, 0.32, 0.29, 121, 345, 2);
-});
-cue("snack", 0.23, 0.52, () => {
-  bend(0, 0.099, 0.6, 162, 502, 2);
-  noise(0.01, 0.054, 0.72, 0.52, 0.06);
-  pluck(0.044, 81, 0.32, 0.18);
-});
-cue("thud", 0.38, 0.73, () => {
-  noise(0, 0.22, 1, 0.55, 0.033);
-  bend(0, 0.24, 0.65, 197, 47);
-  bend(0.052, 0.26, 0.23, 253, 86);
-});
-cue("fright", 0.5, 0.57, () => {
-  for (const t of [0, 0.16]) {
-    bend(t, 0.235, 0.42, 723, 292, 2.8);
-    bend(t, 0.19, 0.29, 561, 220, 3);
-    noise(t, 0.14, 0.53, 0.41, 0.035);
-  }
-});
-cue("warning", 0.34, 0.4, () => {
-  bend(0, 0.13, 0.42, 362, 288);
-  bend(0.14, 0.16, 0.42, 362, 288);
-});
-cue("break", 0.58, 0.65, () => {
-  noise(0, 0.35, 0.76, 0.9, 0.29);
-  for (let i = 0; i < 14; i++)
-    pluck(random() * 0.24, 74 + random() * 23, 0.13, 0.31, 2.1);
-});
+}
+for (let i = 0; i < 4; i++)
+  take("paw" + i, "footstep_grass_00" + i, 0.137, 0.16, 1.32);
+take("shoe", "footstep_concrete_000", 0.115, 0.21);
+take("land", "dropLeather", 0.24, 0.32);
+take("slide", "footstep_snow_000", 0.34, 0.33, 0.92);
+take("turn", "cloth2", 0.155, 0.16, 1.32);
+take("jump", "cloth1", 0.29, 0.29, 1.23);
+take("dive", "bookFlip1", 0.2, 0.23, 1.38);
+take("water", "splash_02", 0.73, 0.54);
+take("mud", "mud_05", 0.49, 0.49);
+take("snack", "bubble_01", 0.14, 0.36, 1.35);
+take("thud", "impactWood_medium_000", 0.31, 0.45);
+take("fright", "impactSoft_medium_000", 0.17, 0.48, 0.78);
+take("warning", "footstep_carpet_000", 0.16, 0.33, 0.85);
+take("break", "impactGlass_light_000", 0.23, 0.41);
 cue("wind", 2, 0.19, () => {
   noise(0, 2, 1, 0.14, 0.018, 0.8, 0.42);
   noise(0.75, 1.25, 0.56, 0.27, 0.065, 1, 0.35);
 });
 for (const [name, notes, delay] of [
   ["start", [62, 69, 74], 0.085],
-  ["shield", [69, 74, 77, 81], 0.075],
+  ["shield", [74, 81], 0.075],
   ["letter", [76, 83], 0.088],
   ["word", [74, 77, 81, 84, 86], 0.12],
-  ["flight", [62, 65, 69, 72, 74, 77], 0.065],
-  ["anya", [65, 69, 72, 77], 0.105],
+  ["flight", [69, 74], 0.065],
+  ["anya", [65, 72], 0.105],
   ["arrival", [69, 72], 0.12],
   ["release", [77, 74], 0.12],
   ["caught", [69, 65, 62, 57, 50], 0.148],
   ["clear", [67, 74], 0.095],
 ]) {
-  cue(name, notes.length * delay + 0.41, 0.48, () => {
-    notes.forEach((note, i) => pluck(i * delay, note, 0.46, 0.39, 1.1));
-    if (name === "caught")
-      for (let i = 0; i < 14; i++)
-        bend(random() * 0.8, 0.088, 0.15, 230 + random() * 170, 760);
+  cue(name, notes.length * delay + 0.24, 0.22, () => {
+    notes.forEach((note, i) => pluck(i * delay, note, 0.4, 0.21, 0.35));
   });
 }
 const sprite = new Float32Array(cursor);
