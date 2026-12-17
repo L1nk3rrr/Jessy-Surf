@@ -2,6 +2,9 @@ import { WordHunt } from "./word.ts";
 import anya from "../design/characters/anya.json" with { type: "json" };
 
 import {
+  type Row,
+  sprintRows,
+  slalom,
   pondLane,
   escapeLane,
   treats,
@@ -49,6 +52,8 @@ export class Run {
   wait = 0;
   anyaLane = 0;
   rows = createCourse();
+  sprint = sprintRows();
+  visibleRows = [...this.rows, ...this.sprint];
   patches = createPatches();
   launchHeight = 0;
   flightEnd = 0;
@@ -150,11 +155,11 @@ export class Run {
   }
 
   act(action: Action) {
-    if (this.phase !== "running" || this.carry) return;
+    if (this.phase !== "running") return;
     if (this.fleeing) return;
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
-    if (this.flying) return;
+    if (this.flying || this.carry) return;
     if (action === "jump" && !this.y && !this.velocity && !this.sliding)
       this.velocity = 9;
     if (action === "slide") {
@@ -186,7 +191,11 @@ export class Run {
     if (this.shieldBreak) this.shieldBreak--;
     if (this.carry) {
       this.updateCourse();
-      if (!--this.carry) this.schedule();
+      for (const row of this.sprint) this.collide(row);
+      if (!--this.carry) {
+        for (const row of this.sprint) row.skipped = true;
+        this.schedule();
+      }
       return;
     }
     if (this.sliding) this.sliding--;
@@ -211,6 +220,12 @@ export class Run {
         this.lane = this.anyaLane;
         this.y = this.velocity = this.sliding = this.danger = 0;
         this.carry = ticks(boost.durationSeconds);
+        slalom(
+          this.sprint,
+          this.distance,
+          this.pace * boost.speedMultiplier,
+          this.anyaLane,
+        );
         this.clearUntil =
           this.distance +
           this.pace *
@@ -333,30 +348,7 @@ export class Run {
           this.rainbow = ticks(4);
         }
       }
-      if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1)
-        continue;
-      if (!touches(row, this.distance, this.x, this.y, this.slideDepth))
-        continue;
-      row.hit = true;
-      const monster = row.items.find(
-        (o) => o.kind === "monster" && Math.abs(o.lane - this.x) < 0.55,
-      );
-      if (monster) {
-        // Recoil to the nearest open side, even when protected by a shield.
-        this.lane = escapeLane(row, this.x);
-        this.fright = ticks(1.2);
-        this.scaredUntil = row.at + 1.5;
-      }
-      if (this.shielded) {
-        this.charges = 0;
-        this.shieldBreak = breakTicks;
-        continue;
-      }
-      if (this.danger) this.phase = "caught";
-      else {
-        this.danger = ticks(5);
-        this.stumble = 36;
-      }
+      this.collide(row);
     }
     this.points += this.hunt.update(
       this.rows,
@@ -365,5 +357,29 @@ export class Run {
       this.y,
       this.flying || !!this.carry || this.anyaZ > -60,
     );
+  }
+  private collide(row: Row) {
+    if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1) return;
+    if (!touches(row, this.distance, this.x, this.y, this.slideDepth)) return;
+    row.hit = true;
+    const monster = row.items.find(
+      (o) => o.kind === "monster" && Math.abs(o.lane - this.x) < 0.55,
+    );
+    if (monster) {
+      // Recoil to the nearest open side, even when protected by a shield.
+      this.lane = escapeLane(row, this.x);
+      this.fright = ticks(1.2);
+      this.scaredUntil = row.at + 1.5;
+    }
+    if (this.shielded) {
+      this.charges = 0;
+      this.shieldBreak = breakTicks;
+      return;
+    }
+    if (this.danger) this.phase = "caught";
+    else {
+      this.danger = ticks(5);
+      this.stumble = 36;
+    }
   }
 }

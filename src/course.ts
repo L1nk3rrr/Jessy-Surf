@@ -118,6 +118,9 @@ const gates = {
   S: "TTD",
   U: "J.T",
   V: "T.J",
+  a: ".TT",
+  b: "T.T",
+  d: "TT.",
 } as const;
 const kinds: Record<string, Kind> = {
   T: "tall",
@@ -296,4 +299,21 @@ export function escapeLane(row: Row, from: number) {
   return [-1, 0, 1]
     .filter((lane) => !row.items.some((o) => o.lane === lane))
     .sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
+}
+
+export function sprintRows() {
+  return Array.from({ length: 4 }, () => ({ ...row(0), skipped: true }));
+}
+export function slalom(rows: Row[], at: number, speed: number, entry: number) {
+  const count = at >= 4000 ? 4 : 3;
+  const side = entry === 0 ? (Math.floor(at) % 2 ? 1 : -1) : -entry;
+  const path = entry === 0 ? [side, 0, -side, 0] : [0, side, 0, -side];
+  rows.forEach((slot, i) => {
+    const lane = path[i];
+    const gate = lane === 0 ? "b" : lane === 1 ? "d" : "a";
+    Object.assign(slot, patterns[intro.length + symbols.indexOf(gate)], {
+      at: at + speed * (count === 3 ? 1.05 + i * 1.12 : 0.9 + i * 0.86),
+      skipped: i >= count,
+    });
+  });
 }

@@ -51,22 +51,37 @@ test("jump clears a hurdle", () => {
   advance(r, 0.5);
   assert.equal(r.danger, 0);
 });
-test("carry covers 60 m, clears pursuit and locks input until safe release", () => {
+function steer(r: Run, seconds: number) {
+  for (let t = 0; t < Math.round(seconds / step); t++) {
+    if (r.carry) {
+      const gate = r.sprint.find(
+        (row) => !row.skipped && row.at > r.distance - 1.6,
+      );
+      const lane =
+        gate && [-1, 0, 1].find((l) => !gate.items.some((i) => i.lane === l));
+      if (lane !== undefined && lane !== r.lane && r.x === r.lane)
+        r.act(lane < r.lane ? "left" : "right");
+    }
+    r.tick();
+  }
+}
+test("carry covers 60 m with three steerable gates and hands control back", () => {
   const r = start();
   r.wait = 1;
   r.danger = 25;
   advance(r, step);
   const before = r.distance;
-  r.act("right");
+  assert.equal(r.sprint.filter((row) => !row.skipped).length, 3);
   r.act("jump");
-  advance(r, 4);
+  assert.equal(r.velocity, 0);
+  steer(r, 4);
   assert.equal(r.carry, 0);
   assert.ok(Math.abs(r.distance - before - 60) < 1e-6);
-  assert.equal(r.x + r.y + r.danger, 0);
+  assert.equal(r.danger, 0);
   assert.ok(r.rows.every((row) => row.skipped || row.at - r.distance >= 20));
-  r.act("left");
+  r.act("jump");
   advance(r, 0.25);
-  assert.equal(r.x, -1);
+  assert.ok(r.y > 0);
 });
 test("missing Anya starts another interval without penalty", () => {
   const r = start();
@@ -149,7 +164,7 @@ test("earliest scheduled encounter reserves a full carry and a safe exit across 
   r.act("left");
   advance(r, 5);
   assert.equal(r.carry, 4 / step);
-  advance(r, 6);
+  steer(r, 6);
   assert.equal(r.carry, 0);
   assert.equal(r.phase, "running");
   assert.equal(r.danger, 0);
@@ -227,7 +242,7 @@ test("Anya preserves charge and prevents pickups while carrying", () => {
   r.wait = 1;
   r.tick();
   r.act("slide");
-  advance(r, 4);
+  steer(r, 4);
   assert.equal(r.charges, 2);
   assert.equal(r.mudSlides, 0);
 });
@@ -394,4 +409,17 @@ test("fig warning shows a double move when the next lane is blocked", () => {
   assert.ok(hit.fright);
   assert.equal(hit.x, 1);
   assert.ok(hit.danger);
+});
+
+test("late carry has four gates and ignoring the route costs the run", () => {
+  for (const steerable of [false, true]) {
+    const r = new Run(() => 0.5, true);
+    r.phase = "running";
+    r.wait = 1;
+    r.tick();
+    assert.equal(r.sprint.filter((row) => !row.skipped).length, 4);
+    if (steerable) steer(r, 4);
+    else advance(r, 4);
+    assert.equal(r.phase, steerable ? "running" : "caught");
+  }
 });

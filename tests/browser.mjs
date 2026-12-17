@@ -210,7 +210,12 @@ try {
     await until(355);
     assert.match(await page.textContent("#message"), /×1,5/);
     await screenshot("carry");
-    await advance(4000);
+    await move("Right");
+    await advance(1020);
+    await move("Left");
+    await advance(1100);
+    await move("Left");
+    await advance(1880);
     assert.equal(await phase(), "running");
     assert.doesNotMatch(await page.textContent("#message"), /×1,5/);
     assert.deepEqual(errors, []);

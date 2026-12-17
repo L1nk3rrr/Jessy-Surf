@@ -67,7 +67,13 @@ test("monster warning precedes fear and shield break", () => {
 test("Anya takes over footsteps and hands control back", () => {
   const { r, log, advance } = setup();
   r.wait = 1;
-  advance(3.95);
+  advance(0.2);
+  r.act("left");
+  advance(1);
+  r.act("right");
+  advance(1.1);
+  r.act("right");
+  advance(1.65);
   assert.ok(log.includes("anya") && log.includes("shoe"));
   assert.ok(!log.some((c) => c.startsWith("paw")));
   advance(0.5);

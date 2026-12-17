@@ -46,6 +46,22 @@ function replay(seed: number, boost: boolean) {
     sent = false;
   for (let t = 0; t < 1200 / step && r.distance < 10500; t++) {
     if (boost) r.rainbow = 100;
+    if (r.carry) {
+      const gate = r.sprint.find(
+        (row) => !row.skipped && row.at > r.distance + 2,
+      );
+      if (
+        gate &&
+        gate.at - r.distance < r.pace * 1.5 * 0.52 &&
+        r.x === r.lane
+      ) {
+        const lane = [-1, 0, 1].find(
+          (l) => !gate.items.some((o) => o.lane === l),
+        )!;
+        if (lane !== r.lane) r.act(lane < r.lane ? "left" : "right");
+      }
+      target = undefined;
+    }
     if (!target || target.skipped || target.at < r.distance - 1) {
       target = undefined;
       for (const row of r.rows) {

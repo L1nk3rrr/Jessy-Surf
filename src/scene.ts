@@ -11,6 +11,7 @@ import {
   bounds,
   patterns,
   createCourse,
+  sprintRows,
   laneWidth,
   type Row,
 } from "./course";
@@ -90,7 +91,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     new T.MeshBasicMaterial({ color: 0xffda49 }),
   );
   bone.add(glow);
-  const gates = createCourse().map(() => {
+  const gates = [...createCourse(), ...sprintRows()].map(() => {
     const gate = new T.Group();
     for (const lane of [-1, 0, 1]) {
       const b = bone.clone();
@@ -175,7 +176,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     return group;
   });
   // One render slot per live row. Templates share geometry and materials.
-  const obstacles = createCourse().map((_, i) => {
+  const obstacles = [...createCourse(), ...sprintRows()].map((_, i) => {
     const mesh = templates[i].clone();
     scene.add(mesh);
     return { mesh, index: i };

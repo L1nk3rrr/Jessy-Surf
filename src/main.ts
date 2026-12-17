@@ -118,7 +118,7 @@ window.addEventListener("keydown", (e) => {
 });
 let start: PointerEvent | undefined;
 canvas.onpointerdown = (e) => {
-  if (!e.isPrimary || run.phase !== "running" || run.carry) return;
+  if (!e.isPrimary || run.phase !== "running") return;
   canvas.setPointerCapture(e.pointerId);
   start = e;
 };
@@ -192,7 +192,7 @@ function frame(now: number) {
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
-  view.draw(run.distance, run.x, run.rows, run.flying ? run.y : 0);
+  view.draw(run.distance, run.x, run.visibleRows, run.flying ? run.y : 0);
   const info = hint(run);
   if (message.textContent !== info) message.textContent = info;
   const score = Math.floor(run.distance + 1e-8) + " м";
@@ -213,7 +213,24 @@ function hint(r: Run) {
   if (r.fright && r.shieldBreak) return "Дуля! Щит поглинув удар!";
   if (r.fright) return "Дуля відкинула! Славік поруч!";
   if (r.shieldBreak) return "Щит поглинув удар!";
-  if (r.carry) return "Аня • ×1,5";
+  if (r.carry) {
+    const next = r.sprint.find(
+      (row) => !row.skipped && row.at > r.distance - 1.2,
+    );
+    const lane = next
+      ? [-1, 0, 1].find((l) => !next.items.some((item) => item.lane === l))
+      : undefined;
+    return (
+      "Аня • ×1,5  " +
+      (lane === undefined
+        ? ""
+        : lane === r.lane
+          ? "Прямо"
+          : lane < r.lane
+            ? "← Ліворуч"
+            : "Праворуч →")
+    );
+  }
   if (r.flying) return "Політ • збирай 💩";
   const warning = r.monsterWarning;
   if (warning) return warning;
