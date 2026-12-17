@@ -26,10 +26,11 @@ export class ChaseTrail {
     draw();
     const order: ChaseKind[] = ["scooter", "salo", "ball", "salo", "fish", "salo"];
     const kind = order[this.index++ % order.length];
-    const distance = kind === "scooter" ? Math.max(gap, 47) : gap;
+    const distance = Math.max(gap, kind === "scooter" ? 51 : kind === "salo" ? 33 : 25);
     this.events.push({
       kind,
-      at: kind === "scooter" ? start + 29 : start + distance - 15,
+      at: kind === "scooter" ? start + 29 :
+        start + distance - (kind === "salo" ? 19 : 15),
       lane: kind === "salo" ? 0 : (Math.floor(draw() * 3) - 1) as Lane,
       resolved: false,
     });

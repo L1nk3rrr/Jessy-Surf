@@ -39,7 +39,6 @@ function row(at: number, ...items: [Lane, Kind][]) {
     items: items.map(([lane, kind]) => ({ lane, kind })),
     wet: false,
     eaten: 0,
-    launched: false,
     pattern: 0,
     hit: false,
     skipped: false,
@@ -54,10 +53,10 @@ export function createCourse() {
     row(88, [0, "monster"]),
     row(115, [-1, "monster"], [0, "log"]),
     row(143, [0, "tall"], [1, "log"]),
-    row(171, [-1, "wall"], [0, "wall"], [1, "wall"]),
-    row(200, [-1, "tall"], [1, "monster"]),
-    row(227, [-1, "log"], [0, "low"]),
-    row(251, [0, "tall"], [1, "tall"]),
+    row(166, [-1, "tall"], [0, "beam"], [1, "low"]),
+    row(190, [-1, "tall"], [1, "monster"]),
+    row(215, [-1, "log"], [0, "low"]),
+    row(243, [-1, "tall"], [0, "log"], [1, "tall"]),
     row(278, [-1, "log"]),
   ].map((row, pattern) => ({ ...row, pattern }));
 }
@@ -213,9 +212,9 @@ export const sectionOverlaps = (row: Row, start: number, end: number) =>
   row.at + (row.section?.end ?? 0) >= start;
 
 const routes = [
-  ["LC", "RC", "JU", "JV", "CR", "CL", "LU", "RV"],
-  ["LCJ", "JCR", "RCL", "LCR", "DCR", "DCL", "JCD", "DCJ"],
-  ["LlCR", "RrCL", "CRDl", "CLDr", "AJRC", "BJLC", "LCDJ", "RCDJ"],
+  ["LlC", "RrC", "JUP", "JVS", "CRl", "CLr", "LAD", "RBD"],
+  ["LQCr", "JClR", "RPrL", "LSrC", "DcCR", "DrCL", "JXCD", "DYcJ"],
+  ["LlQCR", "RrQCL", "CRDPl", "CLDSr", "AJgRC", "BJgLC", "LCPDJ", "RCSDJ"],
   [
     "ECrDRL",
     "FcLDRE",
@@ -237,24 +236,24 @@ const routes = [
     "FCEAlfgR",
   ],
   [
-    "RgeDFEPlG",
-    "LgfDEFSrG",
-    "PDcFXEJlF",
-    "SDcEYFJrE",
-    "ERcQFlDGP",
-    "FLcQErDGS",
-    "JPEFgCSrL",
-    "JSFEgCPlR",
+    "RgeSFEPrG",
+    "LgfPEFSlG",
+    "PDcFXESlF",
+    "SDcEYFPrE",
+    "ERcQFrDGP",
+    "FLcQElDGS",
+    "lPEFgCSrL",
+    "rSFEgCPlR",
   ],
   [
-    "eFgLrDSGEPf",
-    "fEgRlDPGFSe",
-    "PFeGSLrfQDE",
-    "SEfGPRleQDF",
-    "JEgFLrQDFeG",
-    "JFgERlQDEfG",
-    "EGFPlDrQFeL",
-    "FGESrDlQEfR",
+    "eSflQgPrDe",
+    "fPerQgSlDf",
+    "PfeGlSrQDe",
+    "SefGrPlQDf",
+    "eQgfLrPDSeG",
+    "fQgeRlSDPfG",
+    "egfPrDlQSeL",
+    "fgeSlDrQPfR",
   ],
 ];
 export function tier(at: number) {
@@ -263,7 +262,7 @@ export function tier(at: number) {
   ).length;
 }
 
-export const fastest = maxSpeed * 1.25;
+export const fastest = maxSpeed * 1.5;
 export function exits(row: Row, entries: number[], seconds: number) {
   return [-1, 0, 1].filter((lane) => {
     const kind = row.items.find((o) => o.lane === lane)?.kind;
@@ -275,7 +274,7 @@ export function exits(row: Row, entries: number[], seconds: number) {
       kind === "beam" ? 0.26 : kind === "log" || kind === "low" ? 0.36 : 0;
     return entries.some(
       (from) =>
-        Math.max(0.4, 0.32 + Math.abs(from - lane) * 0.2) + prepare <= seconds,
+        0.32 + Math.max(0.08 + Math.abs(from - lane) * 0.2, prepare) <= seconds,
     );
   });
 }
@@ -286,7 +285,6 @@ export class Trail {
   previous = 9;
   private recent: string[] = [];
   private pending: number[] = [];
-  private sinceFlight = 0;
   private sinceSection = 0;
   private nextBoardwalk = false;
   private refill(random: () => number) {
@@ -302,21 +300,15 @@ export class Trail {
     this.pending = [...sequence].map(
       (s) => intro.length + symbols.indexOf(s as keyof typeof gates),
     );
-    // A recovery row between combinations. Keep automatic flights rare.
-    this.sinceFlight++;
-    if (this.sinceFlight >= (level >= 4 ? 6 : 4) && random() < 0.55) {
-      this.pending.push(5);
-      this.sinceFlight = 0;
-    } else {
-      this.pending.push([0, 1, 3, 4, 7, 9][Math.floor(random() * 6)]);
-    }
+    const recovery = level >= 5 ? [3, 5, 8, 5, 8, 7] : [0, 3, 5, 7, 8, 9];
+    this.pending.push(recovery[Math.floor(random() * recovery.length)]);
   }
   next(target: Row, random: () => number, recoveryGap?: (start: number, gap: number) => number) {
     const level = tier(this.last);
     const fresh = !this.pending.length;
     if (fresh) {
       this.refill(random);
-      if (++this.sinceSection >= 5 && this.previous !== 5) {
+      if (++this.sinceSection >= 5) {
         this.sinceSection = 0;
         const variants = this.nextBoardwalk ? boardwalks : fences;
         const section = variants[Math.floor(random() * variants.length)];
@@ -330,13 +322,11 @@ export class Trail {
     const index = this.pending.shift()!;
     const candidate = patterns[index];
     const rest = index < intro.length;
-    let gap = [32, 27, 23, 19, 15, 13, 12][level] + Math.floor(random() * 4);
-    if (fresh) gap += level >= 4 ? 3 : 6;
+    let gap = [26, 22, 18, 15, 12, 10, 9][level] + Math.floor(random() * 4);
+    if (fresh) gap += level >= 4 ? 2 : 3;
     if (patterns[this.previous].section) gap = Math.max(gap, sectionGap);
-    if (rest) gap = Math.max(33, gap + 6);
-    if (isWall(candidate) || this.previous === 5) gap = Math.max(gap, 43);
-    // Budget for the fastest rainbow run. Extend a tight transition rather
-    // than silently removing a required gate or assuming a shield.
+    if (rest) gap = Math.max(24, gap + 3);
+    // Allow the fastest carry pace and retain the same gates at every speed.
     for (; gap < 44; gap++) {
       if (
         this.lanes.every(
@@ -346,10 +336,8 @@ export class Trail {
         break;
     }
     if (gap === 44) throw new Error("Unreachable gate " + index);
-    // A flight or sprint may remove the preceding row. Reserve the next
-    // transition for every legal exit, including those unlocked by a skip.
     this.lanes = exits(candidate, [-1, 0, 1], 2);
-    if (rest && !isWall(candidate) && this.previous !== 5 && !patterns[this.previous].section)
+    if (rest && !patterns[this.previous].section)
       gap = recoveryGap?.(this.last, gap) ?? gap;
     this.previous = index;
     Object.assign(target, candidate, { at: (this.last += gap) });
@@ -357,13 +345,11 @@ export class Trail {
   }
 }
 
-export const approachBone = 16;
-export const descent = 82;
 export const altitude = 3.45;
 export const isWall = (row: Row) => row.items[0]?.kind === "wall";
 
-// Air trails use one bit per pickup in Row.eaten (maximum 32).
-export const airTrail = [-1, 0, -1, 0, 1, 0, -1].flatMap((lane, i) =>
+// Air trails use one bit per pickup in Bone.eaten (maximum 32).
+const airTrail = [-1, 0, -1, 0, 1, 0, -1].flatMap((lane, i) =>
   [0, 1, 2].map((j) => ({ lane, offset: -8 + i * 12 + j * 3 })),
 );
 const singles = [-1, 0, 1].map((lane) => [{ offset: -12, lane }]);
@@ -383,14 +369,13 @@ export function treats(row: Row) {
   if (row.section?.kind === "boardwalk")
     return deckTreats[(row.section.lane + 1) / 2];
   if (row.section) return sectionTreats;
-  if (isWall(row)) return airTrail;
   if (row.at <= 278) {
     if ([0, 1, 2, 4].includes(row.pattern)) return singles[0];
     if (row.pattern === 9) return pairs[2];
     return empty;
   }
   // Alternate rewarded gates with breaks so the four-second boost can expire.
-  if (row.at % 5 >= 2) return empty;
+  if (row.at % 7 >= 2) return empty;
   const beam = row.items.find((o) => o.kind === "beam");
   if (beam) return pairs[beam.lane + 1];
   for (const lane of [0, -1, 1]) {
@@ -427,19 +412,22 @@ export function escapeLane(row: Row, from: number) {
     .sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
 }
 
-export function sprintRows() {
-  return Array.from({ length: 4 }, () => ({ ...row(0), skipped: true }));
+export type Bone = {
+  at: number;
+  lane: Lane;
+  end: number;
+  used: boolean;
+  eaten: number;
+};
+
+export function boneHeight(bone: Bone, at: number) {
+  const t = Math.max(0, Math.min(1, (at - bone.at) / 7, (bone.end - at) / 9));
+  return altitude * t * t * (3 - 2 * t);
 }
-export function slalom(rows: Row[], at: number, speed: number, entry: number) {
-  const count = at >= 4000 ? 4 : 3;
-  const side = entry === 0 ? (Math.floor(at) % 2 ? 1 : -1) : -entry;
-  const path = entry === 0 ? [side, 0, -side, 0] : [0, side, 0, -side];
-  rows.forEach((slot, i) => {
-    const lane = path[i];
-    const gate = lane === 0 ? "b" : lane === 1 ? "d" : "a";
-    Object.assign(slot, patterns[intro.length + symbols.indexOf(gate)], {
-      at: at + speed * (count === 3 ? 1.05 + i * 1.12 : 0.9 + i * 0.86),
-      skipped: i >= count,
-    });
-  });
+
+export function boneTrail(bone: Bone) {
+  return airTrail.map(({ lane, offset }) => ({
+    lane,
+    at: bone.at + 9 + (offset + 8) * (bone.end - bone.at - 19) / 78,
+  }));
 }
