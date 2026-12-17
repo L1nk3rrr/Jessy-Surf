@@ -20,10 +20,12 @@ test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
       trail = new Trail(),
       row = createCourse()[0];
     let lanes = [-1, 0, 1];
+    let previousEnd = 0;
     while (trail.last < 10000) {
       const before = trail.last;
       trail.next(row, random);
-      const time = (row.at - before - 2) / 20;
+      const time =
+        (row.at + (row.section?.start ?? 0) - before - previousEnd - 2) / 20;
       for (const lane of lanes) {
         assert.ok(
           exits(row, [lane], time).length,
@@ -31,6 +33,7 @@ test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
         );
       }
       lanes = exits(row, [-1, 0, 1], 2);
+      previousEnd = row.section?.end ?? 0;
     }
   }
 });
@@ -64,7 +67,11 @@ function replay(seed: number, boost: boolean) {
       }
       target = undefined;
     }
-    if (!target || target.skipped || target.at < r.distance - 1) {
+    if (
+      !target ||
+      target.skipped ||
+      target.at + (target.section?.end ?? 0) < r.distance - 1
+    ) {
       target = undefined;
       for (const row of r.rows) {
         if (
@@ -79,6 +86,7 @@ function replay(seed: number, boost: boolean) {
       if (target) {
         const choices = [-1, 0, 1].filter(
           (l) =>
+            target!.section?.lane !== l &&
             !target!.items.some(
               (o) =>
                 o.lane === l &&
