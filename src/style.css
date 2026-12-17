@@ -530,9 +530,11 @@ canvas:focus {
 
 @media (min-width: 480px) and (max-width: 880px) and (max-height: 500px) and (orientation: landscape) {
   #message {
+    --hud-title-space: 179px;
+    --hud-distance-space: 137px;
     top: var(--hud-top);
-    left: calc((100% + var(--hud-left) - var(--hud-right) + 72px) / 2);
-    max-width: calc(100vw - var(--hud-left) - var(--hud-right) - 286px);
+    left: calc((100% + var(--hud-left) + var(--hud-title-space) - var(--hud-right) - var(--hud-distance-space)) / 2);
+    max-width: calc(100vw - var(--hud-left) - var(--hud-title-space) - var(--hud-right) - var(--hud-distance-space));
     box-sizing: border-box;
     font-size: 13px;
   }
