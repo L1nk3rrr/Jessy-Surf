@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  cartShift,
+  touches,
   Trail,
   createCourse,
   seeded,
@@ -28,7 +30,7 @@ test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
           "seed " + seed + " at " + row.at + " from " + lane,
         );
       }
-      lanes = exits(row, lanes, time);
+      lanes = exits(row, [-1, 0, 1], 2);
     }
   }
 });
@@ -79,7 +81,10 @@ function replay(seed: number, boost: boolean) {
           (l) =>
             !target!.items.some(
               (o) =>
-                o.lane === l && (o.kind === "monster" || o.kind === "tall"),
+                o.lane === l &&
+                (o.kind === "monster" ||
+                  o.kind === "cart" ||
+                  o.kind === "tall"),
             ),
         );
         lane = choices.sort(
@@ -134,7 +139,7 @@ test("late sections are denser, varied and reserve takeoff and landing space", (
   const trail = new Trail(),
     random = seeded(81),
     row = createCourse()[0];
-  const data = Array.from({ length: 6 }, () => ({
+  const data = Array.from({ length: 7 }, () => ({
     length: 0,
     count: 0,
     types: new Set<number>(),
@@ -149,7 +154,7 @@ test("late sections are denser, varied and reserve takeoff and landing space", (
     data[level].length += gap;
     data[level].types.add(row.pattern);
   }
-  for (const level of [4, 5]) {
+  for (const level of [4, 5, 6]) {
     assert.ok(data[level].types.size >= 12);
     assert.ok(data[level].length / data[level].count < 25);
   }
@@ -167,4 +172,37 @@ test("overhead panels require a timed slide, jumping hits them", () => {
     for (let i = 0; i < 50; i++) r.tick();
     assert.equal(r.danger > 0, action === "jump");
   }
+});
+
+test("an approaching cart blocks a jumping dog in its own lane only", () => {
+  const row = patterns.find((r) => r.items.some((o) => o.kind === "cart"))!;
+  const lane = row.items.find((o) => o.kind === "cart")!.lane;
+  assert.ok(cartShift(-10) < 0);
+  assert.equal(cartShift(0), 0);
+  assert.ok(touches(row, row.at, lane, 1.7));
+  assert.ok(!touches(row, row.at, -1, 0));
+  assert.ok(!touches(row, row.at - 2, lane, 0));
+});
+test("4 km sections require sharp lane changes and sustain obstacle density", () => {
+  const trail = new Trail(),
+    random = seeded(73),
+    row = createCourse()[0];
+  trail.last = 4000;
+  let short = 0,
+    carts = 0,
+    forced = 0,
+    prev: number[] = [];
+  while (trail.last < 5000) {
+    if (trail.next(row, random) <= 18) short++;
+    if (row.items.some((o) => o.kind === "cart")) carts++;
+    const lanes = exits(row, [-1, 0, 1], 2);
+    if (
+      lanes.length === 1 &&
+      prev.length === 1 &&
+      Math.abs(lanes[0] - prev[0]) === 2
+    )
+      forced++;
+    prev = lanes;
+  }
+  assert.ok(short >= 20 && carts >= 10 && forced >= 2);
 });

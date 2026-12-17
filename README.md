@@ -59,3 +59,11 @@ Collect turquoise letters in order for 1,000 extra points. Each run uses the UTC
 ## Sound
 
 Start a run to hear [Park Dash](public/audio/park-dash.mp3), an original 128 BPM loop. Use the note and speaker buttons to toggle music and effects independently. The browser remembers both settings. See [the audio handoff](docs/handoffs/13-sound.md) for asset generation and verification.
+
+## Park traffic and sprint practice
+
+[Try the Anya slalom](https://l1nk3rrr.github.io/Jessy-Surf/?practice=anya). Stay in the middle for two seconds, then steer with left and right swipes or arrow keys. You have three gates during a normal carry and four from 4 km onward. An unprotected collision brings Slavik closer. A second hit during pursuit ends the run.
+
+[Try oncoming carts at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=73). The first three openings are left, centre and right. Neither practice mode updates your distance record.
+
+See the [obstacle analysis and handoff](docs/handoffs/14-park-traffic.md) and [audio sample credits](design/foley/README.md).

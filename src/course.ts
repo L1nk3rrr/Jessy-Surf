@@ -3,6 +3,7 @@ export const speed = 10;
 
 // Gameplay sizes in metres. Rendering can change independently of these bounds.
 export const bounds = {
+  cart: { width: 1.88, height: 2.17, depth: 2 },
   beam: { width: 2.26, height: 2.8, depth: 0.56 },
   monster: { width: 1.98, height: 3, depth: 1.32 },
   wall: { width: 2.4, height: 2.65, depth: 1.2 },
@@ -43,6 +44,11 @@ export function createCourse() {
 
 export type Row = ReturnType<typeof row>;
 
+// Cap the advance so a cart cannot overtake the adjacent gate.
+// Collision and rendering use the same position throughout its approach.
+export function cartShift(z: number) {
+  return Math.max(-7, Math.min(3, z * 0.42));
+}
 export function touches(
   row: Row,
   distance: number,
@@ -55,7 +61,12 @@ export function touches(
   for (const item of row.items) {
     const size = bounds[item.kind];
     if (
-      Math.abs(distance - row.at) < size.depth / 2 + 0.32 &&
+      Math.abs(
+        distance -
+          row.at +
+          (item.kind === "cart" ? cartShift(distance - row.at) : 0),
+      ) <
+        size.depth / 2 + 0.32 &&
       Math.abs(x - item.lane) * laneWidth < size.width / 2 + 0.32 &&
       (item.kind === "beam" ? slide < 0.55 : feet < size.height)
     )
@@ -118,11 +129,18 @@ const gates = {
   S: "TTD",
   U: "J.T",
   V: "T.J",
+  E: ".KT",
+  F: "TK.",
+  G: "K.K",
+  e: "JKT",
+  f: "TKJ",
+  g: "KDK",
   a: ".TT",
   b: "T.T",
   d: "TT.",
 } as const;
 const kinds: Record<string, Kind> = {
+  K: "cart",
   T: "tall",
   M: "monster",
   D: "beam",
@@ -146,38 +164,58 @@ const routes = [
   ["LC", "RC", "JU", "JV", "CR", "CL", "LU", "RV"],
   ["LCJ", "JCR", "RCL", "LCR", "DCR", "DCL", "JCD", "DCJ"],
   ["LlCR", "RrCL", "CRDl", "CLDr", "AJRC", "BJLC", "LCDJ", "RCDJ"],
-  ["LCrDR", "RClDL", "DRcLA", "DLcRB", "XCLJQ", "YCRJQ", "PJCRS", "SJCLP"],
   [
-    "LQRCJl",
-    "RQLCJr",
-    "JPlCRD",
-    "JSrCLD",
-    "XDcLRJ",
-    "YDcRLJ",
-    "RCLBrQ",
-    "LCRAlQ",
+    "ECrDRL",
+    "FcLDRE",
+    "DRcEAP",
+    "DLcFBS",
+    "XGLJQF",
+    "YGRJQE",
+    "PJGRSl",
+    "SJGLPr",
   ],
   [
-    "RQlDrCL",
-    "LQrDlCR",
-    "PDcRXLJ",
-    "SDcLYRJ",
-    "XRcQLrD",
-    "YLcQRlD",
-    "JPLQrCS",
-    "JSRQlCP",
+    "LQRCJlFG",
+    "RQLCJrEG",
+    "JPlGFDLE",
+    "JSrGEDRF",
+    "XDcEFJgL",
+    "YDcFEJgR",
+    "ECFBregL",
+    "FCEAlfgR",
+  ],
+  [
+    "RgeDFEPlG",
+    "LgfDEFSrG",
+    "PDcFXEJlF",
+    "SDcEYFJrE",
+    "ERcQFlDGP",
+    "FLcQErDGS",
+    "JPEFgCSrL",
+    "JSFEgCPlR",
+  ],
+  [
+    "eFgLrDSGEPf",
+    "fEgRlDPGFSe",
+    "PFeGSLrfQDE",
+    "SEfGPRleQDF",
+    "JEgFLrQDFeG",
+    "JFgERlQDEfG",
+    "EGFPlDrQFeL",
+    "FGESrDlQEfR",
   ],
 ];
 export function tier(at: number) {
-  return [600, 1300, 2600, 5000, 8500].filter((threshold) => at >= threshold)
-    .length;
+  return [600, 1300, 2300, 3600, 5200, 7600].filter(
+    (threshold) => at >= threshold,
+  ).length;
 }
 
 export const fastest = maxSpeed * 1.25;
 export function exits(row: Row, entries: number[], seconds: number) {
   return [-1, 0, 1].filter((lane) => {
     const kind = row.items.find((o) => o.lane === lane)?.kind;
-    if (kind === "monster" || kind === "tall") return false;
+    if (kind === "monster" || kind === "cart" || kind === "tall") return false;
     // Steering can overlap landing. Allow reaction, then up to two lane
     // changes, and enough time to initiate the next vertical move.
     const prepare =
@@ -211,7 +249,7 @@ export class Trail {
     );
     // A recovery row between combinations. Keep automatic flights rare.
     this.sinceFlight++;
-    if (this.sinceFlight >= 4 && random() < 0.55) {
+    if (this.sinceFlight >= (level >= 4 ? 6 : 4) && random() < 0.55) {
       this.pending.push(5);
       this.sinceFlight = 0;
     } else {
@@ -225,8 +263,8 @@ export class Trail {
     const index = this.pending.shift()!;
     const candidate = patterns[index];
     const rest = index < intro.length;
-    let gap = [32, 28, 25, 22, 19, 17][level] + Math.floor(random() * 4);
-    if (fresh) gap += 6;
+    let gap = [32, 27, 23, 19, 15, 13, 12][level] + Math.floor(random() * 4);
+    if (fresh) gap += level >= 4 ? 3 : 6;
     if (rest) gap = Math.max(33, gap + 6);
     if (isWall(candidate) || this.previous === 5) gap = Math.max(gap, 43);
     // Budget for the fastest rainbow run. Extend a tight transition rather
@@ -240,7 +278,9 @@ export class Trail {
         break;
     }
     if (gap === 44) throw new Error("Unreachable gate " + index);
-    this.lanes = exits(candidate, this.lanes, (gap - 2) / fastest);
+    // A flight or sprint may remove the preceding row. Reserve the next
+    // transition for every legal exit, including those unlocked by a skip.
+    this.lanes = exits(candidate, [-1, 0, 1], 2);
     this.previous = index;
     Object.assign(target, candidate, { at: (this.last += gap) });
     return gap;

@@ -281,7 +281,38 @@ try {
     console.log(
       "Pond, monster, bone flight, rainbow pickup path and landing passed",
     );
+    target.searchParams.set("practice", "anya");
+    await page.goto(target.href);
+    await advance(0);
+    await click();
+    await advance(2350);
+    for (let i = 0; i < 4; i++) {
+      const hint = await page.textContent("#message");
+      assert.match(hint, /×1,5.*[←→]/);
+      await move(hint.includes("←") ? "Left" : "Right");
+      await advance(860);
+    }
+    await advance(300);
+    assert.equal(await phase(), "running");
+    assert.doesNotMatch(await page.textContent("#message"), /Славік|×1,5/);
     target.searchParams.set("practice", "5000");
+    target.searchParams.set("seed", "73");
+    await page.goto(target.href);
+    if (!url.includes("markers"))
+      await page.waitForSelector("body[data-jessie=loaded]");
+    await advance(0);
+    await click();
+    await until(5020);
+    await screenshot("cart");
+    assert.match(await page.textContent("#message"), /Візок/);
+    await move("Left");
+    await until(5032);
+    await move("Right");
+    await until(5047);
+    await move("Right");
+    await until(5066);
+    assert.equal(await phase(), "running");
+    assert.doesNotMatch(await page.textContent("#message"), /Славік/);
     target.searchParams.set("seed", "66");
     await page.goto(target.href);
     if (!url.includes("markers"))
@@ -290,18 +321,18 @@ try {
     await click();
     await advance(550);
     await move("Left");
-    await until(5041);
+    await until(5034);
     await move("Right");
-    await until(5050);
+    await until(5039);
     await screenshot("late");
-    await until(5055);
+    await until(5044);
     await move("Down");
     await advance(500);
     await move("Right");
-    await until(5084);
+    await until(5070);
     assert.equal(await phase(), "running");
     assert.doesNotMatch(await page.textContent("#message"), /Славік/);
-    assert.match(await score(), /5084/);
+    assert.match(await score(), /5070/);
     assert.deepEqual(errors, []);
     await waitAudio(() => window.level?.());
     await tap("#music");

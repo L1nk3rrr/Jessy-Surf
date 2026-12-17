@@ -56,7 +56,10 @@ export class WordHunt {
             pondLane(row) === lane ||
             row.items.some(
               (i) =>
-                i.lane === lane && (i.kind === "monster" || i.kind === "tall"),
+                i.lane === lane &&
+                (i.kind === "monster" ||
+                  i.kind === "cart" ||
+                  i.kind === "tall"),
             )
           )
             continue;

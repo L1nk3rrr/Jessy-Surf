@@ -1,3 +1,4 @@
+import { parkCart } from "./cart";
 import { water } from "./water";
 import { monster } from "./monster";
 import { bonus } from "./bonus";
@@ -5,6 +6,7 @@ import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
 import {
+  cartShift,
   pondLane,
   isWall,
   approachBone,
@@ -104,6 +106,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   });
   const { pond, update: updateWater } = water(scene);
   const troll = monster();
+  const cart = parkCart();
+  cart.name = "cart";
   const beam = new T.Group();
   const board = new T.Mesh(
     new T.BoxGeometry(2.35, 0.76, 0.5),
@@ -131,6 +135,12 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
     for (const { lane, kind } of row.items) {
       const size = bounds[kind];
+      if (kind === "cart") {
+        const c = cart.clone();
+        c.position.x = lane * laneWidth;
+        group.add(c);
+        continue;
+      }
       if (kind === "beam") {
         const gate = beam.clone();
         gate.position.x = lane * laneWidth;
@@ -221,6 +231,9 @@ export function createScene(canvas: HTMLCanvasElement) {
         );
         group.visible = !row.skipped && z > -65 && z < 5;
         group.position.z = z;
+        if (group.visible)
+          for (const child of group.children)
+            if (child.name === "cart") child.position.z = cartShift(z);
         // Tip struck obstacles out of the way so the chase remains visible.
         group.scale.y =
           row.hit && !row.items.some((o) => o.kind === "monster") ? 0.12 : 1;

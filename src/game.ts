@@ -126,7 +126,7 @@ export class Run {
   }
   constructor(
     random = seeded(Math.floor(Math.random() * 4294967296)),
-    practice = false,
+    practice: boolean | "anya" = false,
   ) {
     this.random = random;
     if (practice) {
@@ -135,6 +135,11 @@ export class Run {
       this.trail.last = this.distance + 12;
     }
     this.schedule();
+    if (practice === "anya") {
+      this.wait = ticks(2);
+      this.encounterAt = this.distance + this.pace * 2;
+      this.anyaLane = 0;
+    }
     if (practice) this.updateCourse();
   }
 
@@ -192,7 +197,8 @@ export class Run {
     if (this.carry) {
       this.updateCourse();
       for (const row of this.sprint) this.collide(row);
-      if (!--this.carry) {
+      if (!--this.carry || this.wasCaught()) {
+        this.carry = 0;
         for (const row of this.sprint) row.skipped = true;
         this.schedule();
       }
@@ -357,6 +363,9 @@ export class Run {
       this.y,
       this.flying || !!this.carry || this.anyaZ > -60,
     );
+  }
+  private wasCaught() {
+    return this.phase === "caught";
   }
   private collide(row: Row) {
     if (row.skipped || row.hit || Math.abs(row.at - this.distance) > 1) return;

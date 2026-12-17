@@ -32,7 +32,8 @@ for (let i = 0; i < 36; i++) {
   foam.append(bubble);
 }
 const query = new URLSearchParams(location.search);
-const practice = query.get("practice") === "5000";
+const practice =
+  query.get("practice") === "anya" ? "anya" : query.get("practice") === "5000";
 const newRun = () =>
   new Run(
     query.has("seed") ? seeded(Number(query.get("seed"))) : undefined,
@@ -49,7 +50,10 @@ function update() {
   if (practice) {
     best.textContent = "Тренування • без рекорду";
     if (phase === "ready")
-      mudHint.textContent = "Синя планка — ковзай ↓ · Колода — стрибай ↑";
+      mudHint.textContent =
+        practice === "anya"
+          ? "Свайпай вбік або натискай ← →"
+          : "Синя планка — ковзай ↓ · Колода — стрибай ↑";
   }
   if (phase === "caught")
     mudHint.textContent =
@@ -67,7 +71,12 @@ function update() {
   }[phase];
   button.ariaLabel = phase === "running" ? "Пауза" : button.textContent;
   title.textContent = {
-    ready: practice ? "Старт з 5 км" : "Втікай, Джессі!",
+    ready:
+      practice === "anya"
+        ? "Слалом з Анею"
+        : practice
+          ? "Старт з 5 км"
+          : "Втікай, Джессі!",
     paused: "Пауза",
     caught: "Час купатися!",
     running: "",
@@ -212,7 +221,7 @@ requestAnimationFrame(frame);
 function hint(r: Run) {
   if (r.fright && r.shieldBreak) return "Дуля! Щит поглинув удар!";
   if (r.fright) return "Дуля відкинула! Славік поруч!";
-  if (r.shieldBreak) return "Щит поглинув удар!";
+  if (r.shieldBreak && !r.carry) return "Щит поглинув удар!";
   if (r.carry) {
     const next = r.sprint.find(
       (row) => !row.skipped && row.at > r.distance - 1.2,
@@ -221,7 +230,7 @@ function hint(r: Run) {
       ? [-1, 0, 1].find((l) => !next.items.some((item) => item.lane === l))
       : undefined;
     return (
-      "Аня • ×1,5  " +
+      (r.shieldBreak ? "Щит!  " : r.danger ? "Обережно!  " : "Аня • ×1,5  ") +
       (lane === undefined
         ? ""
         : lane === r.lane
@@ -234,6 +243,17 @@ function hint(r: Run) {
   if (r.flying) return "Політ • збирай 💩";
   const warning = r.monsterWarning;
   if (warning) return warning;
+  if (
+    r.rows.some(
+      (row) =>
+        !row.skipped &&
+        !row.hit &&
+        row.at > r.distance &&
+        row.at - r.distance < 21 &&
+        row.items.some((o) => o.kind === "cart" && o.lane === r.lane),
+    )
+  )
+    return "Візок! Зміни смугу";
   if (r.slow) return "Вода • швидкість −40%";
   if (r.anyaZ > -50)
     return "Аня • " + ["ліворуч", "по центру", "праворуч"][r.anyaLane + 1];
