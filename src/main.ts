@@ -6,6 +6,8 @@ import { isWall, seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
 import { Run, step, type Action } from "./game";
+import { saloCost } from "./chase";
+import { washDuration } from "./wash";
 import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
@@ -42,6 +44,28 @@ const newRun = () =>
     practice,
   );
 let run = newRun();
+let washAge = 0;
+const salo = document.querySelector<HTMLElement>("#salo")!;
+const washStatus = document.querySelector<HTMLElement>("#wash-status")!;
+const poopAction = document.querySelector<HTMLButtonElement>("#poop-action")!;
+const ballAction = document.querySelector<HTMLButtonElement>("#ball-action")!;
+const ballTime = ballAction.querySelector("b")!;
+poopAction.onclick = () => run.act("poop");
+ballAction.onclick = () => run.act("ball");
+
+function updateActions() {
+  const running = run.phase === "running";
+  const count = "Сало " + run.salo + "/" + saloCost;
+  if (salo.textContent !== count) salo.textContent = count;
+  poopAction.hidden = !run.canPoop;
+  ballAction.hidden = !running || !run.ballOffer || run.flying || !!run.carry;
+  if (
+    (poopAction.hidden && document.activeElement === poopAction) ||
+    (ballAction.hidden && document.activeElement === ballAction)
+  ) canvas.focus({ preventScroll: true });
+  const seconds = Math.ceil(run.ballOffer * step) + " с";
+  if (ballTime.textContent !== seconds) ballTime.textContent = seconds;
+}
 function update() {
   const phase = run.phase;
   document.body.dataset.phase = phase;
@@ -85,16 +109,19 @@ function update() {
   }[phase];
 }
 function toggle() {
+  if (run.phase === "caught" && washAge < washDuration) return;
   start = undefined;
   const fresh = run.phase === "ready" || run.phase === "caught";
   if (run.phase === "caught") {
     run = newRun();
+    washAge = 0;
     soundtrack = new Soundtrack(audio.play);
   }
   if (run.phase === "running") audio.pause();
   else audio.start(fresh);
   run.phase = run.phase === "running" ? "paused" : "running";
   update();
+  if (run.phase === "running") canvas.focus({ preventScroll: true });
 }
 button.onclick = toggle;
 document.addEventListener("visibilitychange", () => {
@@ -106,20 +133,16 @@ const keys: Record<string, Action> = {
   ArrowUp: "jump",
   ArrowDown: "slide",
   Space: "jump",
+  KeyP: "poop",
+  KeyB: "ball",
 };
 window.addEventListener("keydown", (e) => {
-  if (
-    store.open ||
-    (e.target === document.getElementById("shop-open") &&
-      ["Enter", "Space"].includes(e.code))
-  )
-    return;
+  if (store.open) return;
   if (
     e.target instanceof HTMLElement &&
-    e.target.closest("#audio") &&
+    e.target.closest("button, input, select, textarea, [contenteditable]") &&
     (e.code === "Enter" || e.code === "Space")
-  )
-    return;
+  ) return;
   if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
   if (
     e.code === "Escape" ||
@@ -172,12 +195,18 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  acc += Math.min((now - last) / 1000, 0.25);
+  const delta = Math.min((now - last) / 1000, 0.25);
+  if (!document.hidden && run.phase === "caught" && washAge < washDuration)
+    washAge = Math.min(washDuration, washAge + delta);
+  acc += delta;
   last = now;
   while (acc >= step) {
     run.tick();
     acc -= step;
   }
+  const washing = run.phase === "caught" && washAge < washDuration;
+  document.body.toggleAttribute("data-washing", washing);
+  washStatus.hidden = !washing;
   if (document.body.dataset.phase !== run.phase) {
     if (run.phase === "caught") {
       audio.caught();
@@ -186,9 +215,11 @@ function frame(now: number) {
     update();
   }
   soundtrack.update(run);
-  view.actors(run, now);
+  updateActions();
+  view.actors(run, now, washAge);
   view.mud(run);
-  view.updateWater(run);
+  view.updateWater(run, washAge);
+  view.chase(run);
   view.bonus(run);
   const hunt = run.hunt;
   if (word.dataset.progress !== hunt.word + hunt.count) {
@@ -216,11 +247,12 @@ function frame(now: number) {
   if (charge.dataset.charges !== String(run.charges)) {
     charge.dataset.charges = String(run.charges);
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
-    label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
+    label.textContent = run.charges === 3 ? "Бруд захищає" : run.charges + " / 3";
   }
   view.draw(
     run.distance, run.x, run.visibleRows,
-    run.flying ? run.y : run.groundHeight, run.y,
+    run.phase === "caught" ? 0 : run.flying ? run.y : run.groundHeight, run.y,
+    run.points, run.elapsed, run.phase === "caught",
   );
   const info = hint(run);
   if (message.textContent !== info) message.textContent = info;
@@ -239,6 +271,14 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 function hint(r: Run) {
+  const scooter = r.events.find((event) =>
+    event.kind === "scooter" && !event.resolved && event.targetLane !== undefined);
+  if (scooter) {
+    const lane = scooter.targetLane!;
+    return r.lane === lane
+      ? "Кур’єр! Зміни смугу " + (lane < 0 ? "→" : lane > 0 ? "←" : "← →")
+      : "Кур’єр! Тримайся іншої смуги";
+  }
   if (r.fright && r.shieldBreak) return "Дуля! Щит поглинув удар!";
   if (r.fright) return "Дуля відкинула! Славік поруч!";
   if (r.shieldBreak && !r.carry) return "Щит поглинув удар!";
@@ -278,7 +318,6 @@ function hint(r: Run) {
   if (r.anyaZ > -50)
     return "Аня • " + ["ліворуч", "по центру", "праворуч"][r.anyaLane + 1];
   if (r.splash && r.shielded) return "Брудна Джессі!";
-  if (r.danger) return "Славік поруч!";
   if (
     r.rows.some(
       (row) =>
@@ -302,6 +341,12 @@ function hint(r: Run) {
     )
   )
     return "↓ Ковзай під планкою";
+  if (r.ballBoost) return "М’яч • захист і швидкість " + Math.ceil(r.ballBoost * step) + " с";
+  if (r.cleanup) return "Славік прибирає";
+  if (r.fishPause) return r.fishPause * step > 9 ? "Славік їсть сушену рибу" : "Славік відстав";
+  if (r.canPoop) return "Славік поруч! Залиш купку";
+
+  if (r.danger) return "Славік поруч!";
   if (r.rainbow) return "Веселка • швидкість +25%";
   if (r.distance < 13 && !r.mudSlides) return "↓ Ковзай у багнюці";
   if (r.distance < 20) return "↑ Перестрибни колоду";

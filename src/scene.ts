@@ -6,6 +6,7 @@ import { bonus } from "./bonus";
 import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
+import { chaseProps } from "./chase-props";
 import {
   cartShift,
   pondLane,
@@ -308,8 +309,10 @@ export function createScene(canvas: HTMLCanvasElement) {
     actors: actors(scene, fitting.load),
     bonus: bonus(scene),
     mud: mudEffects(scene),
+    chase: chaseProps(scene),
     updateWater,
-    draw(distance: number, lane: number, rows: Row[], lift: number, feet: number) {
+    draw(distance: number, lane: number, rows: Row[], lift: number, feet: number,
+      score: number, elapsed: number, washing: boolean) {
       for (const material of deckMaterials.values()) material.opacity = 1;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
@@ -323,13 +326,13 @@ export function createScene(canvas: HTMLCanvasElement) {
         const group = slot.mesh;
         const z = distance - row.at;
         gates[i].visible =
-          isWall(row) && !row.skipped && !row.launched && z > -70 && z < 0;
+          !washing && isWall(row) && !row.skipped && !row.launched && z > -70 && z < 0;
         gates[i].position.set(
           0,
           0.1 * Math.sin(distance * 0.72),
           z + approachBone,
         );
-        group.visible = !row.skipped && z > -65 && z < (row.section?.end ?? 0) + 5;
+        group.visible = !washing && !row.skipped && z > -65 && z < (row.section?.end ?? 0) + 5;
         group.position.z = z;
         const section = row.section;
         if (
@@ -348,7 +351,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       }
       camera.position.y = 5.2 + lift * 0.83;
       camera.position.x = lane * Math.max(0, 1 - camera.aspect) * 1.4;
-      landscape.draw(distance);
+      landscape.draw(distance, score, elapsed);
       renderer.render(scene, camera);
     },
   };

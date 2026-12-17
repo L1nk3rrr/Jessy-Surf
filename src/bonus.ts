@@ -80,6 +80,11 @@ export function bonus(scene: T.Scene) {
   rainbow.scale.set(1.28, 0.704, 1);
   scene.add(rainbow);
   return (run: Run) => {
+    if (run.phase === "caught") {
+      badge.visible = rainbow.visible = false;
+      for (const sprite of pool) sprite.visible = false;
+      return;
+    }
     const { at, lane, letter } = run.hunt;
     badge.visible = !!at;
     if (at) {

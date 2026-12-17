@@ -29,7 +29,7 @@
     </style>
   </head>
   <body>
-    <canvas aria-label="Jessie Surf"></canvas>
+    <canvas aria-label="Jessie Surf" tabindex="-1"></canvas>
     <div id="foam" aria-hidden="true"></div>
     <header>
       <h1>
@@ -56,6 +56,12 @@
     <div id="word"><small>Слово дня</small><b></b></div>
     <div id="points"></div>
     <div id="message" role="status"></div>
+    <div id="salo" role="status"></div>
+    <div id="chase-actions">
+      <button id="poop-action" type="button" aria-label="Залишити купку, клавіша P" hidden>💩 <kbd>P</kbd></button>
+      <button id="ball-action" type="button" aria-label="Кинути м’яч, клавіша B" hidden><i aria-hidden="true"></i><b></b> <kbd>B</kbd></button>
+    </div>
+    <div id="wash-status" role="status" hidden>Славік веде Джессі купатися</div>
     <section>
       <h2></h2>
       <div id="record"></div>

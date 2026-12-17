@@ -416,3 +416,104 @@ body:not([data-phase="running"]) #word {
     bottom: max(15px, env(safe-area-inset-bottom));
   }
 }
+
+#salo {
+  position: fixed;
+  top: calc(clamp(16px, 3vw, 34px) + 99px);
+  right: clamp(16px, 3vw, 34px);
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: #fffdf1;
+  box-shadow: 0 3px 0 #183a332a;
+  font-size: 13px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not([data-phase="running"]) #salo,
+body:not([data-phase="running"]) #chase-actions,
+body[data-washing] section,
+body[data-washing] #foam,
+body [hidden] {
+  display: none;
+}
+
+#chase-actions {
+  position: fixed;
+  left: 50%;
+  bottom: max(110px, calc(env(safe-area-inset-bottom) + 108px));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  pointer-events: none;
+}
+
+#chase-actions button {
+  width: auto;
+  min-width: 62px;
+  min-height: 48px;
+  box-shadow: 0 4px 0 #183a3380;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+#chase-actions kbd {
+  font: 800 12px system-ui;
+  color: #e9f4d0;
+}
+
+#ball-action i {
+  display: inline-block;
+  vertical-align: middle;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border-right: 3px solid #fff9dc;
+  background: #dcf852;
+  animation: ball-bounce 0.62s ease-in-out infinite alternate;
+}
+
+#ball-action b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+#wash-status {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: 20px;
+  width: max-content;
+  max-width: 88vw;
+  background: #fffdf1;
+  color: #143f38;
+  text-align: center;
+  font-weight: 850;
+}
+
+@keyframes ball-bounce {
+  from { transform: translateY(-4px) rotate(-22deg); }
+  to { transform: translateY(3px) rotate(24deg); }
+}
+
+@media (pointer: coarse) {
+  #chase-actions kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ball-action i { animation: none; }
+}
+
+canvas:focus {
+  outline: none;
+}
+
+#message {
+  width: max-content;
+  max-width: calc(100vw - 72px);
+  white-space: normal;
+}

@@ -3,7 +3,9 @@ import { fibre } from "./valley";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { laneWidth } from "./course";
-import type { Run } from "./game";
+import { type Run, step } from "./game";
+import { bathPose } from "./wash";
+import { driedFish } from "./chase-props";
 import jessie from "../design/characters/jessie.json";
 import anya from "../design/characters/anya.json";
 import slavik from "../design/characters/slavik.json";
@@ -122,28 +124,35 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     }),
     chaser = actor(scene, slavik),
     helper = actor(scene, anya);
-  return (r: Run, now: number) => {
+  const fish = driedFish();
+  fish.scale.setScalar(0.52);
+  scene.add(fish);
+  return (r: Run, now: number, washAge: number) => {
     const ready = r.phase === "ready",
       caught = r.phase === "caught";
-    const idle = ready || caught;
+    const idle = ready || caught && washAge >= 1.65;
     const carry = r.carry > 0;
-    const time = idle ? now / 1000 : r.distance * 0.98;
+    const time = caught ? washAge * 6 : ready ? now / 1000 : r.distance * 0.98;
     const mobile = innerWidth < 850;
     const offset = mobile ? 0 : 1.55;
     const x = r.x * laneWidth;
+    const bath = caught ? bathPose(washAge, x) : undefined;
+    const cleaning = r.cleanup * step > 2.85;
+    const eating = r.fishPause * step > 9;
+    const chore = cleaning || eating;
     const landing = r.airborne && r.velocity < 0;
     const squash = r.stumble / 36;
     const side = -Math.max(-1, Math.min(1, (r.slavikX - 0.35) * 3));
     const depth = idle ? 0 : r.slideDepth;
     const slide = depth * depth * (3 - 2 * depth);
     dog.place(
-      ready ? offset : x,
-      ready ? 0 : carry ? 1.09 : r.y,
-      ready ? (mobile ? 2.85 : 2.05) : 0,
+      ready ? offset : bath?.dogX ?? x,
+      ready ? 0 : bath?.dogY ?? (carry ? 1.09 : r.y),
+      ready ? (mobile ? 2.85 : 2.05) : bath?.dogZ ?? 0,
       ready
         ? -0.54
         : caught
-          ? -0.4
+          ? (idle ? 0.2 : Math.PI)
           : carry
             ? 1.57
             : Math.PI + (r.x - r.lane) * 0.25 + slide * 0.41,
@@ -205,21 +214,36 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     const gap = r.gap;
     // Keep the pursuit visible beside the dog, never over the next obstacle.
     chaser.place(
-      ready ? offset - 2.03 : caught ? x : r.slavikX * laneWidth + side * 1.1,
-      0,
-      ready ? (mobile ? 0.04 : -0.06) : caught ? -1.1 : gap + 0.24,
-      ready ? 0.42 : caught ? 0 : Math.PI,
+      ready ? offset - 2.03 : bath?.guideX ?? (r.slavikX * laneWidth + side * 1.1),
+      bath ? bath.dogY : 0,
+      ready ? (mobile ? 0.04 : -0.06) : bath?.guideZ ?? (gap + 0.24),
+      ready ? 0.42 : bath ? (bath.walking ? Math.PI : -0.15) : Math.PI,
       ready ? 1.19 : caught ? 0.97 : 0.78,
-      !carry,
+      !carry && (caught || gap <= 8),
     );
-    human(chaser, time * 1.61, !idle, caught ? -1.02 : 0);
+    human(chaser, time * 1.61, bath ? bath.walking : !idle && !chore,
+      chore || bath && !bath.walking ? 1 : 0);
+    const cj = chaser.joints;
+    if (cj.body && (chore || bath && !bath.walking)) {
+      cj.body.rotation.x = cleaning ? 0.95 : eating ? 0.29 : 0.54;
+      cj.body.position.y = cleaning ? 0.75 : 1.05;
+      cj["arm1"].rotation.x = cleaning
+        ? 0.28 + 0.37 * Math.sin(time * 2)
+        : eating ? -0.68 : -0.36 + 0.27 * Math.sin(time * 3);
+    }
+    fish.visible = eating && !caught;
+    if (fish.visible) {
+      fish.position.set(r.slavikX * laneWidth + side * 1.1 + 0.17,
+        1.31 + 0.1 * Math.sin(time * 5), gap - 0.04);
+      fish.rotation.set(time * 0.23, 0.25, 0.15);
+    }
     helper.place(
       ready ? offset + 1.85 : carry ? x : r.anyaLane * laneWidth,
       0,
       ready ? (mobile ? 0.04 : -0.06) : carry ? 0.46 : r.anyaZ,
       ready ? -0.39 : carry ? Math.PI : 0,
       ready ? 1.15 : 1,
-      ready || carry || r.anyaZ > -55,
+      !caught && (ready || carry || r.anyaZ > -55),
     );
     human(helper, time * 1.6, carry, carry ? -1.05 : 0, !carry);
   };

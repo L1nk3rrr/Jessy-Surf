@@ -1,6 +1,7 @@
 import * as T from "three";
 import { laneWidth } from "./course";
 import { type Run, step } from "./game";
+import { bathPose, washWaterEntry } from "./wash";
 
 // Every pond shares the shader. Positions in the impact wave are in metres.
 export function water(scene: T.Scene) {
@@ -57,6 +58,10 @@ export function water(scene: T.Scene) {
   const pond = new T.Mesh(new T.PlaneGeometry(2.6, 4.6), surface);
   pond.rotation.x = -Math.PI / 2;
   pond.position.y = 0.019;
+  const lake = pond.clone();
+  lake.scale.set(3.35, 2.18, 1);
+  lake.position.set(0, 0.027, -5.3);
+  scene.add(lake);
   const spray = new T.InstancedMesh(
     new T.SphereGeometry(1, 7, 5),
     new T.MeshBasicMaterial({
@@ -73,12 +78,16 @@ export function water(scene: T.Scene) {
     spray.setColorAt(i, new T.Color([0xeaffff, 0x68cdf7, 0xa2edff][i % 3]));
   return {
     pond,
-    update(r: Run) {
-      clock.value = r.elapsed;
-      const age = (r.waterTime - r.slow) * step;
-      const z = r.distance - r.waterAt;
-      hit.value.set(r.waterX * laneWidth, z, r.slow ? age : -1);
-      spray.visible = r.slow > 0 && age < 0.72;
+    update(r: Run, washAge: number) {
+      const washing = r.phase === "caught";
+      lake.visible = washing;
+      const bath = washing ? bathPose(washAge, r.x * laneWidth) : undefined;
+      clock.value = r.elapsed + washAge;
+      const age = washing ? (washAge - washWaterEntry) % 0.64 : (r.waterTime - r.slow) * step;
+      const z = bath?.dogZ ?? (r.distance - r.waterAt);
+      const heelsInWater = washing && washAge >= washWaterEntry && washAge < 2.94;
+      hit.value.set(bath?.dogX ?? (r.waterX * laneWidth), z, heelsInWater || r.slow ? age : -1);
+      spray.visible = heelsInWater || !washing && r.slow > 0 && age < 0.72;
       if (!spray.visible) return;
       for (let i = 0; i < 64; i++) {
         const side = i % 2 ? 1 : -1;
