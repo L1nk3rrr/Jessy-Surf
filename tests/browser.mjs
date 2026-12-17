@@ -62,6 +62,11 @@ try {
     const advance = (ms) => page.evaluate((delta) => window.advance(delta), ms);
     const phase = () => page.getAttribute("body", "data-phase");
     const score = () => page.textContent("#meters");
+    async function finishBath() {
+      assert.equal(await phase(), "caught");
+      await advance(3300);
+      assert.equal(await page.getAttribute("body", "data-washing"), null);
+    }
     async function until(metres) {
       for (let i = 0; i < 80; i++) {
         const left = metres - parseInt(await score());
@@ -165,6 +170,7 @@ try {
     await advance(4800);
     assert.equal(await phase(), "caught");
     assert.match(await page.textContent("#mudHint"), /4$/);
+    await finishBath();
     await click();
     await advance(0);
     assert.equal(await charges(), "0");
@@ -184,6 +190,7 @@ try {
     assert.match(await page.textContent("#message"), /Славік/);
     await advance(2700);
     assert.equal(await phase(), "caught");
+    await finishBath();
     await click();
     await advance(0);
     assert.equal(await score(), "0 м");
@@ -228,6 +235,7 @@ try {
       await advance(0);
       assert.match(await page.textContent("#record"), /142 м/);
       for (let i = 0; i < 20; i++) {
+        if (await phase() === "caught") await finishBath();
         await click();
         await advance(0);
         assert.equal(await score(), "0 м");

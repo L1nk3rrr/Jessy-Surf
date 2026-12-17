@@ -55,7 +55,15 @@ function record() {
     if (section) encounter = { row: target, at: target.at, section };
     if (encounter && (encounter.at !== encounter.row.at || encounter.row.skipped ||
         run.distance > encounter.at + encounter.section.end + 1.35)) encounter = undefined;
-    if (!run.flying && target) {
+    const event = run.events.find(
+      (event) => !event.resolved && event.at - run.distance < 10 &&
+        (event.kind === "salo" || event.kind === "scooter" && event.targetLane !== undefined),
+    );
+    if (!run.flying && !run.carry && event) {
+      const dodgeLane = event.kind === "salo" || event.targetLane !== 0 ? 0 : -1;
+      if (dodgeLane !== run.lane && run.x === run.lane)
+        apply(dodgeLane < run.lane ? "left" : "right");
+    } else if (!run.flying && target) {
       const current = encounter?.section;
       let lane;
       if (current) {

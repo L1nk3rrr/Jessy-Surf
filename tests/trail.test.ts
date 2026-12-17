@@ -45,6 +45,8 @@ function replay(seed: number, boost: boolean) {
   r.phase = "running";
   const lateMud = new Set<number>();
   const pool = new Set([...r.rows, ...r.patches]);
+  const seen = new Map<number, string>();
+  let fiveAt = 0;
   let target: Row | undefined,
     lane = 0,
     reactAt = 0,
@@ -100,7 +102,15 @@ function replay(seed: number, boost: boolean) {
         )[0];
       }
     }
-    if (target && t >= reactAt && !r.carry && !r.flying) {
+    const event = r.events.find(
+      (event) => !event.resolved && event.at - r.distance < 10 &&
+        (event.kind === "salo" || event.kind === "scooter" && event.targetLane !== undefined),
+    );
+    if (event && !r.carry && !r.flying) {
+      const dodgeLane = event.kind === "salo" || event.targetLane !== 0 ? 0 : -1;
+      if (r.lane !== dodgeLane && r.x === r.lane)
+        r.act(dodgeLane < r.lane ? "left" : "right");
+    } else if (target && t >= reactAt && !r.carry && !r.flying) {
       if (r.lane !== lane && r.x === r.lane)
         r.act(lane < r.lane ? "left" : "right");
       const kind = target.items.find((o) => o.lane === lane)?.kind;
@@ -115,6 +125,10 @@ function replay(seed: number, boost: boolean) {
       }
     }
     r.tick();
+    for (const candidate of r.events)
+      if (!candidate.resolved && candidate.at - r.distance < 10)
+        seen.set(candidate.at, candidate.kind);
+    if (!fiveAt && r.salo === 5) fiveAt = Math.floor(r.distance);
     if (r.distance >= 5000 && r.distance <= 10000 && !r.carry && !r.flying)
       for (const patch of r.patches)
         if (!patch.skipped && Math.abs(patch.at - r.distance) < 0.2)
@@ -132,16 +146,31 @@ function replay(seed: number, boost: boolean) {
           " y " +
           r.y +
           " " +
-          JSON.stringify(target),
+          JSON.stringify({ target, event, events: r.events.slice(0, 3) }),
       );
   }
   assert.ok(lateMud.size >= 3, "Reserve mud for a late shield");
   assert.ok(r.distance >= 10500);
   assert.ok([...r.rows, ...r.patches].every((o) => pool.has(o)));
+  assert.ok(fiveAt > 0 && fiveAt <= 6500, "Five salo by 6.5 km, seed " + seed);
+  const counts = Object.fromEntries(
+    ["scooter", "salo", "ball", "fish"].map((kind) =>
+      [kind, [...seen.values()].filter((item) => item === kind).length],
+    ),
+  );
+  for (const [kind, count] of Object.entries(counts)) {
+    assert.ok(count >= 2, "Generated " + kind + " opportunities");
+  }
+  return { fiveAt, ...counts };
 }
 test("real input replay beyond 10 km with and without continuous rainbow", () => {
+  const results = [];
   for (let seed = 0; seed < 32; seed++)
-    for (const boost of [false, true]) replay(seed, boost);
+    for (const boost of [false, true]) results.push(replay(seed, boost));
+  if (process.env.CHASE_QA_STATS)
+    for (const key of ["fiveAt", "scooter", "salo", "ball", "fish"])
+      console.info(key, Math.min(...results.map((r) => r[key])), Math.max(...results.map((r) => r[key])));
+
 });
 test("late sections are denser, varied and reserve takeoff and landing space", () => {
   const trail = new Trail(),
