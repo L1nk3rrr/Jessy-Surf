@@ -58,7 +58,7 @@ function updateActions() {
   const count = "Сало " + run.salo + "/" + saloCost;
   if (salo.textContent !== count) salo.textContent = count;
   poopAction.hidden = !run.canPoop;
-  ballAction.hidden = !running || !run.ballOffer || run.flying || !!run.carry;
+  ballAction.hidden = !running || !run.ballOffer || run.flying;
   if (
     (poopAction.hidden && document.activeElement === poopAction) ||
     (ballAction.hidden && document.activeElement === ballAction)
@@ -312,6 +312,12 @@ function hint(r: Run) {
     )
   )
     return "↓ Ковзай під планкою";
+  if (r.ballBoost) return "М’яч • захист і швидкість " + Math.ceil(r.ballBoost * step) + " с";
+  if (r.cleanup) return "Славік прибирає";
+  if (r.fishPause) return r.fishPause * step > 9 ? "Славік їсть сушену рибу" : "Славік відстав";
+  if (r.canPoop) return "Славік поруч! Залиш купку";
+
+  if (r.danger) return "Славік поруч!";
   if (r.carry) return "Аня • ×1,5 • ↑ стрибок · ↓ ковзання";
   const sides = ["ліворуч", "по центру", "праворуч"];
   const bone = r.bones.find(({ at, used }) => !used && at >= r.distance && at - r.distance < 40);
@@ -320,12 +326,6 @@ function hint(r: Run) {
   if (r.anyaZ > -50 && r.anyaZ < 0)
     return "Аня " + sides[r.anyaLane + 1] + " • прискорення";
   if (r.splash && r.shielded) return "Брудна Джессі!";
-  if (r.ballBoost) return "М’яч • захист і швидкість " + Math.ceil(r.ballBoost * step) + " с";
-  if (r.cleanup) return "Славік прибирає";
-  if (r.fishPause) return r.fishPause * step > 9 ? "Славік їсть сушену рибу" : "Славік відстав";
-  if (r.canPoop) return "Славік поруч! Залиш купку";
-
-  if (r.danger) return "Славік поруч!";
   if (r.rainbow) return "Веселка • швидкість +25%";
   if (r.distance < 13 && !r.mudSlides) return "↓ Ковзай у багнюці";
   if (r.distance < 20) return "↑ Перестрибни колоду";
