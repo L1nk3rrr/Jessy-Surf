@@ -1,5 +1,5 @@
 import * as T from "three";
-import { altitude, isWall, laneWidth, treats } from "./course";
+import { altitude, isWall, laneWidth, snackHeight, treats } from "./course";
 import type { Run } from "./game";
 
 // One shared atlas for the coin replacements, including the gold rim.
@@ -101,10 +101,12 @@ export function bonus(scene: T.Scene) {
         const sprite = pool[used++];
         sprite.visible = true;
         sprite.scale.setScalar(isWall(row) ? 0.9 : 0.82);
+        const height = isWall(row)
+          ? altitude + 0.85
+          : 0.51 + snackHeight(row, trail[i].offset);
         sprite.position.set(
           trail[i].lane * laneWidth,
-          (isWall(row) ? altitude + 0.85 : 0.51) +
-            0.11 * Math.sin(run.distance + i),
+          height + 0.11 * Math.sin(run.distance + i),
           z,
         );
       }

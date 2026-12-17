@@ -14,13 +14,24 @@ export const bounds = {
 type Kind = keyof typeof bounds;
 type Lane = -1 | 0 | 1;
 
-export type Section = {
-  kind: "fence";
+type Footprint = {
   lane: -1 | 1;
   start: number;
   end: number;
   width: number;
 };
+type Boardwalk = Footprint & {
+  kind: "boardwalk";
+  ramp: number;
+  height: number;
+};
+export type Section = (Footprint & { kind: "fence" }) | Boardwalk;
+
+export function boardwalkHeight(section: Boardwalk, offset: number) {
+  const rise = (offset - section.start) / section.ramp;
+  const fall = (section.end - offset) / section.ramp;
+  return section.height * Math.max(0, Math.min(1, rise, fall));
+}
 
 function row(at: number, ...items: [Lane, Kind][]) {
   return {
@@ -66,7 +77,7 @@ export function touches(
   slide = 0,
 ) {
   const section = row.section;
-  if (section) {
+  if (section?.kind === "fence") {
     const offset = distance - row.at;
     return (
       offset > section.start - 0.32 &&
@@ -185,6 +196,16 @@ const fences = ([-1, 1] as const).map((lane, i) => ({
 }));
 patterns.push(...fences);
 
+const boardwalks = ([-1, 1] as const).map((lane, i) => ({
+  ...row(0),
+  pattern: patterns.length + i,
+  section: {
+    kind: "boardwalk", lane, start: -12, end: 12, width: 1.92,
+    ramp: 6, height: 1.9,
+  } satisfies Boardwalk,
+}));
+patterns.push(...boardwalks);
+
 const sectionGap = 40;
 
 export const sectionOverlaps = (row: Row, start: number, end: number) =>
@@ -246,7 +267,7 @@ export const fastest = maxSpeed * 1.25;
 export function exits(row: Row, entries: number[], seconds: number) {
   return [-1, 0, 1].filter((lane) => {
     const kind = row.items.find((o) => o.lane === lane)?.kind;
-    if (row.section?.lane === lane) return false;
+    if (row.section?.kind === "fence" && row.section.lane === lane) return false;
     if (kind === "monster" || kind === "cart" || kind === "tall") return false;
     // Steering can overlap landing. Allow reaction, then up to two lane
     // changes, and enough time to initiate the next vertical move.
@@ -267,6 +288,7 @@ export class Trail {
   private pending: number[] = [];
   private sinceFlight = 0;
   private sinceSection = 0;
+  private nextBoardwalk = false;
   private refill(random: () => number) {
     const level = tier(this.last);
     const candidates = routes[level].filter(
@@ -296,7 +318,9 @@ export class Trail {
       this.refill(random);
       if (++this.sinceSection >= 5 && this.previous !== 5) {
         this.sinceSection = 0;
-        const section = fences[Math.floor(random() * fences.length)];
+        const variants = this.nextBoardwalk ? boardwalks : fences;
+        const section = variants[Math.floor(random() * variants.length)];
+        this.nextBoardwalk = !this.nextBoardwalk;
         this.previous = section.pattern;
         this.lanes = exits(section, [-1, 0, 1], 2);
         Object.assign(target, section, { at: (this.last += sectionGap) });
@@ -350,7 +374,12 @@ const sectionTreats = [-9, -5, -1, 3, 7, 11].map((offset) => ({
   offset,
   lane: 0,
 }));
+const deckTreats = ([-1, 1] as const).map((lane) =>
+  [-5, -2, 1, 4].map((offset) => ({ offset, lane })),
+);
 export function treats(row: Row) {
+  if (row.section?.kind === "boardwalk")
+    return deckTreats[(row.section.lane + 1) / 2];
   if (row.section) return sectionTreats;
   if (isWall(row)) return airTrail;
   if (row.at <= 278) {
@@ -367,6 +396,12 @@ export function treats(row: Row) {
       return pairs[lane + 1];
   }
   return empty;
+}
+
+export function snackHeight(row: Row, offset: number) {
+  return row.section?.kind === "boardwalk"
+    ? boardwalkHeight(row.section, offset)
+    : 0;
 }
 
 export function pondLane(row: Row) {

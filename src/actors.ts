@@ -131,7 +131,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     const mobile = innerWidth < 850;
     const offset = mobile ? 0 : 1.55;
     const x = r.x * laneWidth;
-    const landing = r.y > 0 && r.velocity < 0;
+    const landing = r.airborne && r.velocity < 0;
     const squash = r.stumble / 36;
     const side = -Math.max(-1, Math.min(1, (r.slavikX - 0.35) * 3));
     const depth = idle ? 0 : r.slideDepth;
@@ -151,7 +151,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     );
     const j = dog.joints;
     if (j.spine) {
-      const beat = idle || carry || r.y ? 0 : Math.sin(time * 2.7);
+      const beat = idle || carry || r.airborne ? 0 : Math.sin(time * 2.7);
       j.spine.position.y =
         0.56 +
         0.031 * beat * beat * (1 - slide) -
@@ -162,7 +162,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
       j.tail.rotation.x = -0.46 * slide;
       j.spine.rotation.x = r.flying
         ? -0.08
-        : r.y
+        : r.airborne
           ? landing
             ? 0.23
             : -0.21
@@ -178,8 +178,8 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
         for (const f of [-1, 1]) {
           const cycle =
             time * 1.98 + (s < 0 ? 0.65 : 0) + (f < 0 ? Math.PI : 0);
-          const swing = idle || carry || r.y ? 0 : Math.sin(cycle);
-          const flex = idle || carry || r.y ? 0 : Math.max(0, Math.cos(cycle));
+          const swing = idle || carry || r.airborne ? 0 : Math.sin(cycle);
+          const flex = idle || carry || r.airborne ? 0 : Math.max(0, Math.cos(cycle));
           const wrist = j["wrist" + s + "x" + f];
           if (wrist)
             wrist.rotation.x = carry
@@ -195,7 +195,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
                 1.16 * f * slide
               : carry
                 ? -0.55 * f
-                : r.y
+                : r.airborne
                   ? (landing ? -0.76 : 0.54) * f
                   : 0.63 * swing - 0.35 * f * flex;
         }

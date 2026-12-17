@@ -12,6 +12,7 @@ import {
   isWall,
   approachBone,
   bounds,
+  boardwalkHeight,
   patterns,
   createCourse,
   sprintRows,
@@ -131,10 +132,73 @@ export function createScene(canvas: HTMLCanvasElement) {
     arrow.rotation.z = side * 0.62;
     beam.add(post, arrow);
   }
+  const deckMaterials = new Map<number, T.MeshStandardMaterial>();
   const templates = patterns.map((row) => {
     const group = new T.Group();
     const section = row.section;
-    if (section) {
+    if (section?.kind === "boardwalk") {
+      const { lane, start, end, width, ramp } = section;
+      const x = lane * laneWidth;
+      const stops = [start, start + ramp, end - ramp, end];
+      const profile = new T.Shape();
+      profile.moveTo(start, boardwalkHeight(section, start));
+      for (const offset of stops.slice(1))
+        profile.lineTo(offset, boardwalkHeight(section, offset));
+      for (const offset of [...stops].reverse())
+        profile.lineTo(offset, boardwalkHeight(section, offset) - 0.13);
+      profile.closePath();
+      const deck = new T.MeshStandardMaterial({
+        color: 0x9a603d, roughness: 0.92, transparent: true,
+      });
+      deckMaterials.set(row.pattern, deck);
+      const mesh = new T.Mesh(
+        new T.ExtrudeGeometry(profile, { depth: width, bevelEnabled: false }),
+        deck,
+      );
+      mesh.rotation.y = Math.PI / 2;
+      mesh.position.x = x - width / 2;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      const trim = new T.MeshStandardMaterial({ color: 0xffc270 });
+      const plank = new T.MeshStandardMaterial({ color: 0x70462f });
+      for (let offset = start + 0.35; offset < end; offset += 0.85) {
+        const height = boardwalkHeight(section, offset);
+        const first = offset < start + 1 || offset > end - 1;
+        const crosspiece = new T.Mesh(
+          new T.BoxGeometry(width, 0.018, first ? 0.23 : 0.055),
+          first ? trim : plank,
+        );
+        crosspiece.position.set(x, height + 0.015, -offset);
+        group.add(crosspiece);
+      }
+      for (const side of [-1, 1]) {
+        const edgeX = x + side * (width - 0.13) / 2;
+        for (const offset of [start + ramp, 0, end - ramp]) {
+          const height = boardwalkHeight(section, offset);
+          const pier = new T.Mesh(
+            new T.BoxGeometry(0.16, height, 0.2),
+            plank,
+          );
+          pier.position.set(edgeX, height / 2, -offset);
+          group.add(pier);
+        }
+        for (let i = 0; i < stops.length - 1; i++) {
+          const from = stops[i];
+          const to = stops[i + 1];
+          const low = boardwalkHeight(section, from);
+          const high = boardwalkHeight(section, to);
+          const edge = new T.Mesh(
+            new T.BoxGeometry(0.13, 0.15, Math.hypot(to - from, high - low)),
+            trim,
+          );
+          edge.position.set(edgeX, (low + high) / 2, -(from + to) / 2);
+          edge.rotation.x = Math.atan2(high - low, to - from);
+          group.add(edge);
+        }
+      }
+      return group;
+    }
+    if (section?.kind === "fence") {
       const { lane, start, end, width } = section;
       const x = lane * laneWidth;
       const length = end - start;
@@ -245,7 +309,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     bonus: bonus(scene),
     mud: mudEffects(scene),
     updateWater,
-    draw(distance: number, lane: number, rows: Row[], lift: number) {
+    draw(distance: number, lane: number, rows: Row[], lift: number, feet: number) {
+      for (const material of deckMaterials.values()) material.opacity = 1;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i],
           slot = obstacles[i];
@@ -266,6 +331,14 @@ export function createScene(canvas: HTMLCanvasElement) {
         );
         group.visible = !row.skipped && z > -65 && z < (row.section?.end ?? 0) + 5;
         group.position.z = z;
+        const section = row.section;
+        if (
+          group.visible &&
+          section?.kind === "boardwalk" &&
+          Math.abs(lane - section.lane) * laneWidth < section.width / 2 + 0.22 &&
+          feet + 0.04 < boardwalkHeight(section, z)
+        )
+          deckMaterials.get(row.pattern)!.opacity = 0.35;
         if (group.visible)
           for (const child of group.children)
             if (child.name === "cart") child.position.z = cartShift(z);

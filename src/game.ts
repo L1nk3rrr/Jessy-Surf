@@ -21,6 +21,9 @@ import {
   speed,
   touches,
   sectionOverlaps,
+  boardwalkHeight,
+  laneWidth,
+  snackHeight,
 } from "./course.ts";
 
 const patchNearFlight = (wall: number, at: number) =>
@@ -44,6 +47,12 @@ export class Run {
   x = 0;
   y = 0;
   velocity = 0;
+  groundHeight = 0;
+  private support?: Row;
+
+  get airborne() {
+    return this.y > this.groundHeight || this.velocity > 0;
+  }
   sliding = 0;
   slavikX = 0;
   gap = 3.2;
@@ -167,10 +176,10 @@ export class Run {
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
     if (this.flying || this.carry) return;
-    if (action === "jump" && !this.y && !this.velocity && !this.sliding)
+    if (action === "jump" && !this.airborne && !this.velocity && !this.sliding)
       this.velocity = 9;
     if (action === "slide") {
-      if (this.y || this.velocity) this.velocity = -12;
+      if (this.airborne || this.velocity) this.velocity = -12;
       else if (!this.sliding) this.sliding = ticks(0.55);
     }
   }
@@ -188,6 +197,7 @@ export class Run {
     this.points += (this.distance - before) * this.multiplier;
     if (this.slow) this.slow--;
     if (this.rainbow && !--this.rainbow) this.multiplier = 1;
+    const beforeX = this.x;
     this.x = approach(this.x, this.lane, this.fleeing ? 12 : 5);
     this.slavikX = approach(this.slavikX, this.x, 2.7);
     this.gap = approach(this.gap, this.danger ? 1.65 : 3.2, 3);
@@ -208,6 +218,8 @@ export class Run {
     }
     if (this.sliding) this.sliding--;
     if (this.flightEnd) {
+      this.support = undefined;
+      this.groundHeight = 0;
       const remaining = this.flightEnd - this.distance;
       const t = Math.max(
         0,
@@ -217,9 +229,7 @@ export class Run {
       this.y = start + (altitude - start) * t * t * (3 - 2 * t);
       if (!this.flying) this.flightEnd = 0;
     } else {
-      this.velocity -= 24 * step;
-      this.y = Math.max(0, this.y + this.velocity * step);
-      if (!this.y) this.velocity = 0;
+      this.updateHeight(before, beforeX);
     }
 
     this.wait -= rate;
@@ -227,6 +237,8 @@ export class Run {
       if (Math.abs(this.x - this.anyaLane) < 0.45) {
         this.lane = this.anyaLane;
         this.y = this.velocity = this.sliding = this.danger = 0;
+        this.support = undefined;
+        this.groundHeight = 0;
         this.carry = ticks(boost.durationSeconds);
         slalom(
           this.sprint,
@@ -245,6 +257,52 @@ export class Run {
       this.schedule();
     }
     this.updateCourse();
+  }
+
+  private updateHeight(before: number, beforeX: number) {
+    const walk = this.rows.find((row) => {
+      const section = row.section;
+      return (
+        !row.skipped &&
+        section?.kind === "boardwalk" &&
+        this.distance >= row.at + section.start &&
+        this.distance <= row.at + section.end &&
+        Math.abs(this.x - section.lane) * laneWidth <= section.width / 2
+      );
+    });
+    const section = walk?.section;
+    const floor =
+      walk && section?.kind === "boardwalk"
+        ? boardwalkHeight(section, this.distance - walk.at)
+        : 0;
+    const onWalk = walk && this.support === walk && this.velocity === 0;
+    let previousFloor = floor;
+    if (
+      walk &&
+      section?.kind === "boardwalk" &&
+      (before <= walk.at + section.start ||
+        Math.abs(beforeX - section.lane) * laneWidth <= section.width / 2)
+    )
+      previousFloor = boardwalkHeight(section, before - walk.at);
+    const previousWalk = this.support?.section;
+    const leavingRamp =
+      this.support &&
+      previousWalk?.kind === "boardwalk" &&
+      this.velocity === 0 &&
+      this.distance > this.support.at + previousWalk.end &&
+      Math.abs(this.x - previousWalk.lane) * laneWidth <= previousWalk.width / 2;
+    const nextY = this.y + (this.velocity - 24 * step) * step;
+    if (onWalk || leavingRamp || (this.y >= previousFloor && nextY <= floor)) {
+      this.support = walk;
+      this.groundHeight = this.y = floor;
+      this.velocity = 0;
+      return;
+    }
+    this.support = undefined;
+    this.groundHeight = 0;
+    this.velocity -= 24 * step;
+    this.y = Math.max(0, nextY);
+    if (!this.y) this.velocity = 0;
   }
 
   // Hide both obstacles and pickups on the reserved stretch for Anya.
@@ -365,7 +423,12 @@ export class Run {
             Math.abs(this.x - snack.lane) > 0.44
           )
             continue;
-          if (isWall(row) ? !this.flying || this.y < 2.8 : this.y > 0.65)
+          const feet = this.y - snackHeight(row, snack.offset);
+          if (
+            isWall(row)
+              ? !this.flying || this.y < 2.8
+              : this.flying || feet < -0.15 || feet > 0.65
+          )
             continue;
           row.eaten |= 1 << i;
           this.snacks++;

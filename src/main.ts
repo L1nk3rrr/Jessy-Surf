@@ -218,7 +218,10 @@ function frame(now: number) {
     paws.forEach((paw, i) => paw.classList.toggle("filled", i < run.charges));
     label.textContent = run.shielded ? "Щит активний" : run.charges + " / 3";
   }
-  view.draw(run.distance, run.x, run.visibleRows, run.flying ? run.y : 0);
+  view.draw(
+    run.distance, run.x, run.visibleRows,
+    run.flying ? run.y : run.groundHeight, run.y,
+  );
   const info = hint(run);
   if (message.textContent !== info) message.textContent = info;
   const score = Math.floor(run.distance + 1e-8) + " м";
