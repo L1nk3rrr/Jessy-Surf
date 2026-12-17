@@ -1,3 +1,4 @@
+import { sleeves } from "./sleeves";
 import { fibre } from "./valley";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -114,7 +115,11 @@ function human(
 }
 
 export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
-  const dog = actor(scene, jessie, onLoad),
+  let sway: ReturnType<typeof sleeves> | undefined;
+  const dog = actor(scene, jessie, (model) => {
+      onLoad(model);
+      sway = sleeves(model);
+    }),
     chaser = actor(scene, slavik),
     helper = actor(scene, anya);
   return (r: Run, now: number) => {
@@ -196,6 +201,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
         }
       }
     }
+    sway?.(now, r);
     const gap = r.gap;
     // Keep the pursuit visible beside the dog, never over the next obstacle.
     chaser.place(

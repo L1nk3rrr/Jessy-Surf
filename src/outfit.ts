@@ -1,11 +1,15 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { items, catalog, type Outfit, type Item } from "./wardrobe";
+import { items, catalog, type Outfit, type Item } from "./wardrobe.ts";
 
-// Build in joint-local coordinates. Each solid accessory is a single mesh.
+// Build in joint-local coordinates. Only the plush arms need independent pivots.
 function accessory(id: Item) {
   const parts: T.BufferGeometry[] = [];
   const group = new T.Group();
+  const cloth = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.69,
+  });
   function add(g: T.BufferGeometry, c: number, x = 0, y = 0, z = 0) {
     g.translate(x, y, z);
     const color = new T.Color(c),
@@ -186,7 +190,8 @@ function accessory(id: Item) {
         [x, 0.325, 0.16],
       );
       ball(0xffb52c, x, -0.01, 0.818, 0.045, 0.045, 0.026);
-      for (let i = 0; i < 6; i++)
+      const start = parts.length;
+      const stripe = (i: number) =>
         add(
           new T.CylinderGeometry(0.085, 0.085, 0.081, 14).rotateZ(s * 1.03),
           i % 2 ? cream : red,
@@ -194,31 +199,51 @@ function accessory(id: Item) {
           0.232 - i * 0.04,
           0.49,
         );
+      const segment = (name: string, x: number, y: number) => {
+        const mesh = new T.Mesh(
+          mergeGeometries(parts.splice(start)).translate(-x, -y, -0.49),
+          cloth,
+        );
+        mesh.castShadow = true;
+        mesh.name = name + s;
+        return mesh;
+      };
+      for (let i = 0; i < 3; i++) stripe(i);
+      ball(red, s * 0.502, 0.132, 0.49, 0.084, 0.084, 0.084);
+      const upper = segment("sleeve", s * 0.315, 0.245);
+      upper.position.set(s * 0.315, 0.245, 0.49);
+      group.add(upper);
+      for (let i = 3; i < 6; i++) stripe(i);
       ball(cream, s * 0.739, -0.016, 0.5, 0.122, 0.104, 0.108);
       ball(cream, s * 0.704, 0.051, 0.572, 0.061, 0.061, 0.061);
+      if (s === -1) {
+        add(
+          new T.BoxGeometry(0.204, 0.064, 0.069).rotateZ(0.41),
+          ink,
+          -0.77,
+          -0.026,
+          0.513,
+        );
+        const blade = new T.Shape();
+        blade.moveTo(0, 0.05);
+        blade.lineTo(-0.36, 0.05);
+        blade.quadraticCurveTo(-0.25, -0.08, 0, -0.072);
+        blade.closePath();
+        add(
+          new T.ExtrudeGeometry(blade, {
+            depth: 0.027,
+            bevelEnabled: false,
+          }).rotateZ(0.41),
+          0xc6d8dd,
+          -0.86,
+          -0.066,
+          0.5,
+        );
+      }
+      const cuff = segment("cuff", s * 0.502, 0.132);
+      cuff.position.set(s * 0.187, -0.113, 0);
+      upper.add(cuff);
     }
-    add(
-      new T.BoxGeometry(0.204, 0.064, 0.069).rotateZ(0.41),
-      ink,
-      -0.77,
-      -0.026,
-      0.513,
-    );
-    const blade = new T.Shape();
-    blade.moveTo(0, 0.05);
-    blade.lineTo(-0.36, 0.05);
-    blade.quadraticCurveTo(-0.25, -0.08, 0, -0.072);
-    blade.closePath();
-    add(
-      new T.ExtrudeGeometry(blade, {
-        depth: 0.027,
-        bevelEnabled: false,
-      }).rotateZ(0.41),
-      0xc6d8dd,
-      -0.86,
-      -0.066,
-      0.5,
-    );
     for (let i = 0; i < 4; i++)
       add(
         new T.CylinderGeometry(0.402, 0.402, 0.067, 32).rotateX(Math.PI / 2),
@@ -239,10 +264,7 @@ function accessory(id: Item) {
     for (const x of [-0.085, -0.028, 0.028, 0.085])
       ball(red, x, 0.395, 0.023, 0.024, 0.017, 0.032);
   }
-  const mesh = new T.Mesh(
-    mergeGeometries(parts),
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.69 }),
-  );
+  const mesh = new T.Mesh(mergeGeometries(parts), cloth);
   mesh.castShadow = true;
   group.add(mesh);
   group.name = "look-" + id;

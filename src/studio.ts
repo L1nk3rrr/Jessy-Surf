@@ -1,3 +1,4 @@
+import { sleeves } from "./sleeves";
 import * as T from "three";
 import { dress } from "./outfit";
 import { items, catalog, type Outfit } from "./wardrobe";
@@ -33,6 +34,7 @@ export function studio(renderer: T.WebGLRenderer) {
   shadow.scale.set(0.47, 1, 1.03);
   shadow.position.y = 0.008;
   room.add(plinth, trim);
+  let sway: ReturnType<typeof sleeves> | undefined;
   let dog: T.Group | undefined, applyLook: ReturnType<typeof dress> | undefined;
   let angle = -0.49,
     look: Outfit = {};
@@ -41,6 +43,7 @@ export function studio(renderer: T.WebGLRenderer) {
       applyLook = dress(model);
       applyLook(look);
       dog = model.clone(true);
+      sway = sleeves(dog);
       // Shared assets, independent pose for the fitting room.
       dog.add(shadow);
       room.add(dog);
@@ -60,6 +63,7 @@ export function studio(renderer: T.WebGLRenderer) {
       for (const id of items)
         dog.getObjectByName("look-" + id)!.visible =
           outfit[catalog[id].slot] === id;
+      sway?.(now);
       dog.rotation.y = angle;
       const head = dog.getObjectByName("head")!;
       head.rotation.set(-0.132, 0, 0.052 * Math.sin(now * 0.0018));

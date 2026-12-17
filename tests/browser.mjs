@@ -264,7 +264,12 @@ try {
     await screenshot("outfit-slide");
     await page.reload();
     await click();
-    await advance(2150);
+    await advance(500);
+    for (let i = 0; i < 3; i++) {
+      await advance(120);
+      await screenshot("stride-" + i);
+    }
+    await advance(1290);
     await move("Up");
     await advance(3200);
     await move("Up");
