@@ -1,4 +1,11 @@
 body {
+  --hud-inset: clamp(16px, 3vw, 34px);
+  --hud-top: max(var(--hud-inset), env(safe-area-inset-top));
+  --hud-left: max(var(--hud-inset), env(safe-area-inset-left));
+  --hud-right: max(var(--hud-inset), env(safe-area-inset-right));
+  --hud-controls-top: calc(var(--hud-top) + 56px);
+  --hud-control-size: 48px;
+  --hud-salo-top: calc(var(--hud-controls-top) + var(--hud-control-size) + 10px);
   color: #123c37;
   user-select: none;
 }
@@ -13,7 +20,7 @@ header {
   position: fixed;
   inset: 0 0 auto;
   justify-content: space-between;
-  padding: clamp(16px, 3vw, 34px);
+  padding: var(--hud-top) var(--hud-right) 0 var(--hud-left);
   pointer-events: none;
 }
 h1 {
@@ -116,10 +123,10 @@ small {
 }
 [data-phase="running"] section button {
   position: fixed;
-  right: clamp(16px, 3vw, 34px);
-  top: calc(clamp(16px, 3vw, 34px) + 56px);
-  width: 48px;
-  height: 48px;
+  right: var(--hud-right);
+  top: var(--hud-controls-top);
+  width: var(--hud-control-size);
+  height: var(--hud-control-size);
 }
 @media (pointer: coarse) {
   small {
@@ -153,8 +160,8 @@ small {
 
 #charge {
   position: fixed;
-  top: calc(clamp(16px, 3vw, 34px) + 56px);
-  left: clamp(16px, 3vw, 34px);
+  top: var(--hud-controls-top);
+  left: var(--hud-left);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -188,12 +195,6 @@ body:not([data-phase="running"]) #charge {
   margin: 10px auto 16px;
   font-weight: 650;
   line-height: 1.45;
-}
-@media (max-width: 880px) {
-  #message {
-    top: max(128px, 16%);
-    font-size: 15px;
-  }
 }
 @media (max-height: 500px) {
   #mudHint {
@@ -362,11 +363,11 @@ body:not([data-phase="running"]) #word {
   display: flex;
   gap: 6px;
   position: fixed;
-  top: calc(clamp(16px, 3vw, 34px) + 56px);
-  right: clamp(16px, 3vw, 34px);
+  top: var(--hud-controls-top);
+  right: var(--hud-right);
 }
 [data-phase="running"] #audio {
-  right: calc(clamp(16px, 3vw, 34px) + 54px);
+  right: calc(var(--hud-right) + var(--hud-control-size) + 6px);
 }
 #audio button {
   width: 44px;
@@ -419,13 +420,14 @@ body:not([data-phase="running"]) #word {
 
 #salo {
   position: fixed;
-  top: calc(clamp(16px, 3vw, 34px) + 99px);
-  right: clamp(16px, 3vw, 34px);
+  top: var(--hud-salo-top);
+  right: var(--hud-right);
   padding: 5px 10px;
   border-radius: 14px;
   background: #fffdf1;
   box-shadow: 0 3px 0 #183a332a;
   font-size: 13px;
+  line-height: 18px;
   font-weight: 850;
   font-variant-numeric: tabular-nums;
 }
@@ -516,4 +518,12 @@ canvas:focus {
   width: max-content;
   max-width: calc(100vw - 72px);
   white-space: normal;
+}
+
+
+@media (max-width: 880px) {
+  #message {
+    top: max(calc(var(--hud-salo-top) + 40px), 16%);
+    font-size: 15px;
+  }
 }
