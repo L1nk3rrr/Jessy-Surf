@@ -1,8 +1,8 @@
 export const catalog = {
-  visor: { name: "Сонячний козирок", slot: "head", price: 250 },
-  shades: { name: "Медові окуляри", slot: "eyes", price: 500 },
-  swirl: { name: "Какулько", slot: "head", price: 888 },
-  slasher: { name: "Костюм вбивці", slot: "body", price: 1500 },
+  visor: { name: "Сонячний козирок", slot: "head", price: 5_000 },
+  shades: { name: "Медові окуляри", slot: "eyes", price: 12_500 },
+  swirl: { name: "Какулько", slot: "head", price: 25_000 },
+  slasher: { name: "Костюм вбивці", slot: "body", price: 50_000 },
 } as const;
 export type Item = keyof typeof catalog;
 export const items = Object.keys(catalog) as Item[];

@@ -73,3 +73,5 @@ See the [obstacle analysis and handoff](docs/handoffs/14-park-traffic.md) and [a
 [Open the fitting room](https://l1nk3rrr.github.io/Jessy-Surf/?shop=visor) before playing, during a pause or after a run. Tap an item to preview it. Drag Jessie or use the turn buttons. Buying an item equips it. Switch or remove owned items for free.
 
 Each completed regular run credits its whole score to the wallet. Practice earns no points. Purchases leave the distance record unchanged. The wallet and outfit are saved in this browser on this device. See the [wardrobe handoff](docs/handoffs/15-wardrobe.md).
+
+Current prices are 5,000 points for the visor, 12,500 for the glasses, 25,000 for the swirl hat and 50,000 for the costume. Existing purchases stay unlocked. [Preview the moving costume](https://l1nk3rrr.github.io/Jessy-Surf/?shop=slasher) or see the [animation and pricing handoff](docs/handoffs/16-sleeves-and-prices.md).

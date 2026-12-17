@@ -35,13 +35,26 @@ try {
     await click("#shop-open");
     await shot("empty");
     assert.ok(await page.isDisabled("#purchase"));
+    for (const [id, price] of Object.entries({
+      visor: 5000,
+      shades: 12500,
+      swirl: 25000,
+      slasher: 50000,
+    })) {
+      assert.equal(
+        Number(
+          (await page.textContent("#item-" + id + " em")).replace(/\D/g, ""),
+        ),
+        price,
+      );
+    }
     await page.keyboard.press("Escape");
     await page.waitForSelector("#shop", { state: "hidden" });
     assert.equal(await page.getAttribute("body", "data-phase"), "ready");
     await page.evaluate(() =>
       localStorage.setItem(
         "jessie.wardrobe.v1",
-        JSON.stringify({ points: 4000 }),
+        JSON.stringify({ points: 93_362 }),
       ),
     );
     await click("#shop-open");

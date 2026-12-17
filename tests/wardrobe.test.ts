@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { equip, earnings, restore } from "../src/wardrobe.ts";
+import { catalog, items, equip, earnings, restore } from "../src/wardrobe.ts";
 test("no overdraft, exact price, reusable wardrobe", () => {
   const w = restore(null);
-  w.points = 249;
+  w.points = catalog.visor.price - 1;
   assert.equal(equip(w, "visor"), false);
   assert.deepEqual(w.owned, []);
   w.points++;
@@ -18,7 +18,7 @@ test("no overdraft, exact price, reusable wardrobe", () => {
 });
 test("hats replace one another and preserve other slots across reloads", () => {
   const w = restore(null);
-  w.points = 3138;
+  w.points = items.reduce((sum, id) => sum + catalog[id].price, 0);
   equip(w, "visor");
   equip(w, "shades");
   equip(w, "slasher");
@@ -42,4 +42,22 @@ test("practice is unbanked and damaged saves cannot unlock gear", () => {
     }),
   );
   assert.deepEqual(save, { points: 0, owned: ["visor"], wear: {} });
+});
+
+test("prices reflect long runs and previous purchases remain free to wear", () => {
+  assert.deepEqual(
+    items.map((id) => catalog[id].price),
+    [5000, 12500, 25000, 50000],
+  );
+  const old = restore(
+    JSON.stringify({
+      points: 862,
+      owned: items,
+      wear: { head: "swirl", eyes: "shades", body: "slasher" },
+    }),
+  );
+  assert.equal(old.wear.body, "slasher");
+  for (const id of items) assert.ok(equip(old, id));
+  assert.equal(old.points, 862);
+  assert.deepEqual(old.owned, items);
 });
