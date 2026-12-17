@@ -85,6 +85,45 @@
         </svg>
       </button>
     </div>
+    <button id="shop-open" type="button" aria-haspopup="dialog">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      >
+        <path d="M5 8h14l2 13H3z" />
+        <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+      </svg>
+      Магазин <b id="balance"></b>
+    </button>
+    <dialog id="shop" aria-labelledby="shop-title">
+      <div class="shop-head">
+        <h2 id="shop-title">Гардероб Джессі</h2>
+        <div class="wallet">
+          <svg viewBox="0 0 40 40"><use href="#paw" /></svg
+          ><b id="wallet"></b> оч.
+        </div>
+        <button id="shop-close" aria-label="Закрити магазин">×</button>
+      </div>
+      <div class="shop-body">
+        <div id="studio">
+          <div id="loading">Завантажую Джессі…</div>
+          <div class="spin">
+            <button id="left-turn" aria-label="Повернути ліворуч">↶</button
+            >Примірка<button id="right-turn" aria-label="Повернути праворуч">
+              ↷
+            </button>
+          </div>
+        </div>
+        <div class="shelf">
+          <div id="products"></div>
+          <p id="shop-info" role="status"></p>
+          <button id="purchase"></button>
+        </div>
+      </div>
+    </dialog>
     <output id="perf"></output>
     <script type="module" src="/src/main.ts"></script>
   </body>

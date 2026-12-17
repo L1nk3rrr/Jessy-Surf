@@ -67,3 +67,9 @@ Start a run to hear [Park Dash](public/audio/park-dash.mp3), an original 128 BPM
 [Try oncoming carts at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=73). The first three openings are left, centre and right. Neither practice mode updates your distance record.
 
 See the [obstacle analysis and handoff](docs/handoffs/14-park-traffic.md) and [audio sample credits](design/foley/README.md).
+
+## Jessie's wardrobe
+
+[Open the fitting room](https://l1nk3rrr.github.io/Jessy-Surf/?shop=visor) before playing, during a pause or after a run. Tap an item to preview it. Drag Jessie or use the turn buttons. Buying an item equips it. Switch or remove owned items for free.
+
+Each completed regular run credits its whole score to the wallet. Practice earns no points. Purchases leave the distance record unchanged. The wallet and outfit are saved in this browser on this device. See the [wardrobe handoff](docs/handoffs/15-wardrobe.md).

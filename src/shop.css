@@ -1,0 +1,260 @@
+#shop-open {
+  position: fixed;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  left: clamp(14px, 3vw, 34px);
+  background: #123f38;
+  color: #fffdf1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  width: auto;
+  padding: 9px 10px 9px 15px;
+  box-shadow: 0 4px #0e2e2880;
+}
+body[data-phase="running"] #shop-open {
+  display: none;
+}
+#shop-open svg {
+  transform: none;
+  width: 21px;
+}
+#balance {
+  background: #ffcf61;
+  color: #553b18;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+#shop {
+  width: min(900px, 94vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  color: #123c37;
+  background: #fffdf2;
+  box-shadow: 0 20px 70px #07262059;
+  overscroll-behavior: contain;
+}
+#shop::backdrop {
+  background: radial-gradient(ellipse at 38% 30%, #38786d, #0e3836);
+}
+.shop-head,
+.wallet,
+.spin {
+  display: flex;
+  align-items: center;
+}
+.shop-head {
+  padding: 18px 22px 14px;
+  gap: 12px;
+}
+#shop-title {
+  font-size: clamp(20px, 3vw, 30px);
+  margin-right: auto;
+  line-height: 1.04;
+}
+.wallet {
+  border-radius: 25px;
+  padding: 8px 13px;
+  font-size: 15px;
+  gap: 5px;
+  background: #ffe5a0;
+  color: #6b4615;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.wallet svg {
+  fill: #be7607;
+  width: 18px;
+}
+#shop-close,
+.spin button {
+  background: #e2efe6;
+  color: #153e37;
+  padding: 0;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  font: 700 26px/1 system-ui;
+}
+#shop-close:hover,
+.spin button:hover {
+  background: #c9e6d9;
+}
+.shop-body {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  padding: 0 20px 20px;
+  gap: 18px;
+}
+#studio {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #faf9d5,
+    #cbe9c8 58%,
+    #8dceae
+  );
+}
+#studio canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: calc(100% - 36px) !important;
+  cursor: grab;
+}
+#studio canvas:active {
+  cursor: grabbing;
+}
+#loading {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+}
+.spin {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 17px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.spin button {
+  background: #fffdf2dd;
+  font-size: 22px;
+}
+.shelf {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#products button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 11px 3px;
+  border-radius: 18px;
+  border: 2px solid #e6e7d9;
+  background: #fffef9;
+  color: #123c37;
+  font-size: clamp(13px, 1.6vw, 16px);
+}
+#products button:hover {
+  border-color: #76b59e;
+}
+#products button[aria-pressed="true"] {
+  border-color: #168167;
+  background: #e2f5e8;
+  box-shadow: inset 0 0 0 1px #168167;
+}
+#products svg {
+  transform: none;
+  width: 82px;
+  height: 62px;
+}
+#products em {
+  font: 750 13px system-ui;
+  color: #97501d;
+}
+#shop-info {
+  font-size: 14px;
+  text-align: center;
+  min-height: 38px;
+  display: grid;
+  align-content: center;
+  margin: 8px 0;
+  color: #456359;
+  font-weight: 600;
+}
+#purchase {
+  font-size: 16px;
+  min-height: 46px;
+}
+#purchase:disabled {
+  background: #dce7de;
+  color: #507065;
+  cursor: default;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .shop-body {
+    grid-template-columns: 1fr;
+    padding: 0 12px 12px;
+    gap: 10px;
+  }
+  .shop-head {
+    padding: 10px 12px;
+    gap: 7px;
+  }
+  .wallet {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  #studio {
+    height: clamp(200px, 36dvh, 360px);
+  }
+  .spin {
+    bottom: 5px;
+  }
+  #products {
+    gap: 7px;
+  }
+  #products button {
+    padding: 6px 2px;
+    gap: 1px;
+  }
+  #products svg {
+    height: clamp(33px, 6dvh, 54px);
+    width: 66px;
+  }
+  #shop-info {
+    font-size: 13px;
+    margin: 4px 0;
+  }
+}
+@media (max-height: 560px) {
+  #shop-open {
+    top: calc(clamp(16px, 3vw, 34px) + 56px);
+    bottom: auto;
+    font-size: 14px;
+  }
+  #studio {
+    min-height: 215px;
+  }
+  .shop-head {
+    padding: 6px 14px;
+  }
+  .shop-body {
+    gap: 10px;
+    padding: 0 12px 10px;
+  }
+  #products {
+    gap: 5px;
+  }
+  #products button {
+    padding: 3px;
+    gap: 0;
+  }
+  #products svg {
+    height: 32px;
+  }
+  #shop-info {
+    font-size: 12px;
+    margin: 2px 0;
+  }
+  #purchase {
+    min-height: 38px;
+    padding: 6px;
+  }
+}

@@ -239,6 +239,17 @@ try {
       assert.deepEqual(errors, []);
       console.log("Record reload and 20 restarts passed");
     }
+    // Isolate a fully dressed run in this disposable browser profile.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "jessie.wardrobe.v1",
+        JSON.stringify({
+          points: 0,
+          owned: ["shades", "slasher", "swirl"],
+          wear: { head: "swirl", eyes: "shades", body: "slasher" },
+        }),
+      ),
+    );
     await page.reload();
     await click();
     await advance(500);
@@ -248,6 +259,9 @@ try {
     await advance(550);
     assert.match(await page.textContent("#message"), /Вода/);
     await screenshot("water");
+    await move("Down");
+    await advance(220);
+    await screenshot("outfit-slide");
     await page.reload();
     await click();
     await advance(2150);

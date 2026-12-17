@@ -1,3 +1,4 @@
+import { shop } from "./shop";
 import { gameAudio } from "./audio";
 import { Soundtrack } from "./soundtrack";
 import { wordReward } from "./word";
@@ -9,6 +10,7 @@ import "./style.css";
 
 const canvas = document.querySelector("canvas")!;
 const view = createScene(canvas);
+const store = shop(canvas, view.fitting);
 const word = document.querySelector<HTMLElement>("#word b")!;
 const points = document.querySelector("#points")!;
 const perf = document.querySelector("#perf")!;
@@ -107,6 +109,12 @@ const keys: Record<string, Action> = {
 };
 window.addEventListener("keydown", (e) => {
   if (
+    store.open ||
+    (e.target === document.getElementById("shop-open") &&
+      ["Enter", "Space"].includes(e.code))
+  )
+    return;
+  if (
     e.target instanceof HTMLElement &&
     e.target.closest("#audio") &&
     (e.code === "Enter" || e.code === "Space")
@@ -158,6 +166,12 @@ let last = performance.now(),
   frames = 0,
   acc = 0;
 function frame(now: number) {
+  if (store.open) {
+    last = now;
+    store.render(now);
+    requestAnimationFrame(frame);
+    return;
+  }
   acc += Math.min((now - last) / 1000, 0.25);
   last = now;
   while (acc >= step) {
@@ -165,7 +179,10 @@ function frame(now: number) {
     acc -= step;
   }
   if (document.body.dataset.phase !== run.phase) {
-    if (run.phase === "caught") audio.caught();
+    if (run.phase === "caught") {
+      audio.caught();
+      store.credit(run.points, !!practice);
+    }
     update();
   }
   soundtrack.update(run);

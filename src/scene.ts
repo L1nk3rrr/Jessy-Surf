@@ -1,3 +1,4 @@
+import { studio } from "./studio";
 import { parkCart } from "./cart";
 import { water } from "./water";
 import { monster } from "./monster";
@@ -20,7 +21,12 @@ import {
 import * as T from "three";
 
 export function createScene(canvas: HTMLCanvasElement) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+  });
+  const fitting = studio(renderer);
   const scene = new T.Scene();
   const landscape = valley(scene, renderer);
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 85);
@@ -206,7 +212,8 @@ export function createScene(canvas: HTMLCanvasElement) {
         resize();
       }
     },
-    actors: actors(scene),
+    fitting,
+    actors: actors(scene, fitting.load),
     bonus: bonus(scene),
     mud: mudEffects(scene),
     updateWater,

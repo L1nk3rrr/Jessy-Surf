@@ -20,6 +20,7 @@ const preview = new URLSearchParams(location.search).has("markers");
 function actor(
   scene: T.Scene,
   preset: typeof jessie | typeof anya | typeof slavik,
+  onLoad?: (model: T.Group) => void,
 ) {
   const root = new T.Group();
   const shadow = new T.Mesh(disc, shade);
@@ -46,6 +47,7 @@ function actor(
           }
           if (o.name) joints[o.name] = o;
         });
+        onLoad?.(model);
         root.remove(placeholder);
         root.add(model);
         document.body.dataset[preset.id] = "loaded";
@@ -111,8 +113,8 @@ function human(
   }
 }
 
-export function actors(scene: T.Scene) {
-  const dog = actor(scene, jessie),
+export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
+  const dog = actor(scene, jessie, onLoad),
     chaser = actor(scene, slavik),
     helper = actor(scene, anya);
   return (r: Run, now: number) => {
