@@ -22,13 +22,13 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL at /Je
 
 ## First playable run
 
-Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to slide or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet Anya for a carry sprint.
+Press Enter to start, use Left and Right to switch lanes, Up or Space to jump, Down to slide or descend and Escape to pause. On touchscreens swipe in those directions. Jump over logs and low bushes. Move around tall bushes. Meet Anya in her lane for a short speed boost. You can steer, jump, and slide while she carries Jessie.
 
 With Chrome installed and the production preview running on port 4173, run `npm run test:browser` in another terminal. See [the Stage 1 handoff](docs/handoffs/03-stage-one.md).
 
 ## Mud shield
 
-Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful slides fill the paw meter. The turquoise shield absorbs one obstacle hit. Passing a patch without sliding is safe.
+Press Down or swipe down as Jessie reaches a brown patch with a gold arrow. Three successful slides fill the paw meter. Orbiting flies and stink wisps show that the mud armor can absorb one obstacle hit. Passing a patch without sliding is safe.
 
 For a quick test, slide in the middle at 12 m and 42 m, jump over the log and low bush between pickups, then slide on the right at 73 m. See the [Stage 2 handoff](docs/handoffs/04-mud-shield.md).
 
@@ -40,7 +40,7 @@ Run `npm run models` to regenerate the GLB files from the local geometry definit
 
 ## Flight and trail encounters
 
-Pass through a bone gate on any lane to fly over a stacked wall of logs. Steer sideways in flight to collect 💩. Each pickup adds one score multiplier tier up to ×5 and refreshes a four-second 25% speed boost. The best distance still tracks actual metres. Blue ponds slow Jessie briefly. Jump or change lanes to avoid them. The purple monster blocks even a jumping Jessie. Move away from its raised fist.
+Run through a floating bone in its lane to take off. Steer sideways in flight to collect 💩, then pick a clear lane as Jessie descends. Regular obstacles, paths, and pickups stay in place through flight and Anya’s carry. Each 💩 pickup adds one score multiplier tier up to ×5 and refreshes a four-second 25% speed boost. The best distance tracks actual metres. Blue ponds slow Jessie briefly. Jump or change lanes to avoid them. The purple monster blocks even a jumping Jessie. Move away from its raised fist.
 
 See [the gameplay handoff](docs/handoffs/10-trail-encounters.md) for the first route and regression checks.
 
@@ -52,7 +52,7 @@ Slide under blue panels with Down or a downward swipe. Watch for forks where you
 
 ## Pickups and daily word
 
-Follow ground pickups from 13 m or steer through seven groups of three during a 98 m bone flight. The red cross in front of a fist marks a blocked lane. One arrow suggests one switch and two arrows suggest crossing both lanes. Jumping cannot clear the fist.
+Follow ground pickups from 13 m or steer toward the aerial pickups after collecting a bone. The red cross in front of a fist marks a blocked lane. One arrow suggests one switch and two arrows suggest crossing both lanes. Jumping cannot clear the fist.
 
 Collect turquoise letters in order for 1,000 extra points. Each run uses the UTC daily word and starts with empty tiles. A missed letter returns. See the [effects and rewards handoff](docs/handoffs/12-effects-and-rewards.md).
 
@@ -60,11 +60,19 @@ Collect turquoise letters in order for 1,000 extra points. Each run uses the UTC
 
 Start a run to hear [Park Dash](public/audio/park-dash.mp3), an original 128 BPM loop. Use the note and speaker buttons to toggle music and effects independently. The browser remembers both settings. See [the audio handoff](docs/handoffs/13-sound.md) for asset generation and verification.
 
-## Park traffic and sprint practice
+## Chase encounters and weather
 
-[Try the Anya slalom](https://l1nk3rrr.github.io/Jessy-Surf/?practice=anya). Stay in the middle for two seconds, then steer with left and right swipes or arrow keys. You have three gates during a normal carry and four from 4 km onward. An unprotected collision brings Slavik closer. A second hit during pursuit ends the run.
+A scooter warning marks the courier’s lane and steers Jessie toward it once. Switch lanes to dodge. Collect salo between the trucks. When Slavik gets close and you have five pieces, tap the 💩 button or press P to leave a pile for him to clean up.
 
-[Try oncoming carts at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=73). The first three openings are left, centre and right. Neither practice mode updates your distance record.
+Collect a tennis ball and tap its button or press B within three seconds to launch it. Jessie gains protection and a speed boost for seven seconds. When you collect a dried fish, Slavik stops to eat and falls behind before rejoining the chase. When he catches Jessie, he leads her into the lake to wash before the retry screen opens.
+
+Weather and lighting cycle through sunrise, rain, dusk, and night at 10,000-point intervals. See the [encounter handoff](docs/handoffs/18-events.md) and [presentation handoff](docs/handoffs/18-presentation.md).
+
+## Practice routes
+
+[Practice Anya’s carry](https://l1nk3rrr.github.io/Jessy-Surf/?practice=anya). Move into her lane to pick up the boost. During the carry, steer, jump, and slide to get past the regular trail obstacles. An unprotected collision brings Slavik closer. A second hit during pursuit ends the run.
+
+[Try oncoming carts at 5 km](https://l1nk3rrr.github.io/Jessy-Surf/?practice=5000&seed=73). Neither practice mode updates your distance record.
 
 See the [obstacle analysis and handoff](docs/handoffs/14-park-traffic.md) and [audio sample credits](design/foley/README.md).
 

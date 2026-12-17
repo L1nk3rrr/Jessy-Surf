@@ -10,6 +10,7 @@ export class Soundtrack {
   private chasing = false;
   private chaseAt = 0;
   private gustAt = 0;
+  private airborne = false;
 
   private foot = 0;
   private lane = 0;
@@ -66,25 +67,25 @@ export class Soundtrack {
     this.edge("warning", !!r.monsterWarning, 0.74);
     this.edge("fright", !!r.fright);
     this.edge("thud", !!r.stumble && !r.fright);
-    this.edge("arrival", r.anyaZ > -60 && !r.carry);
+    this.edge("arrival", r.anyaZ > -45 && r.anyaZ < 0 && !r.carry);
     if (this.flags.has("anya") && !r.carry) this.play("release");
     this.edge("anya", !!r.carry);
     this.edge("flight", r.flying);
     this.edge("slide", !!r.sliding, 0.66);
     this.edge("dive", r.velocity <= -12);
-    if (this.flags.has("jump") || this.gustAt > 0) {
-      if (!r.y && !r.flying && !r.carry && !r.slow) this.play("land", 1, 0.76);
-    }
+    const airborne = r.airborne || r.flying;
+    if (this.airborne && !airborne && !r.slow) this.play("land", 1, 0.76);
+    this.airborne = airborne;
     if (!r.flying) this.gustAt = 0;
     else if (r.distance >= this.gustAt && r.flightEnd - r.distance > 8) {
       this.play("wind", 1, 0.21);
       this.gustAt = r.distance + 1.6 * r.pace * r.speedFactor;
     }
-    this.edge("jump", !!r.y && !r.flying && !r.carry);
+    this.edge("jump", r.airborne && !r.flying);
     const stride = r.distance / (r.carry ? 3.4 : 2.08);
     if (
       stride >= this.stride &&
-      !r.y &&
+      !r.airborne &&
       !r.velocity &&
       !r.sliding &&
       !r.flying

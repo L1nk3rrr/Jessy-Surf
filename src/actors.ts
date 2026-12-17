@@ -140,6 +140,14 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     const cleaning = r.cleanup * step > 2.85;
     const eating = r.fishPause * step > 9;
     const chore = cleaning || eating;
+    const carrying = r.carry * step;
+    const cradle = carry ? Math.min(
+      T.MathUtils.smoothstep(anya.encounter.durationSeconds - carrying, 0, 0.26),
+      T.MathUtils.smoothstep(carrying, 0, 0.24),
+    ) : 0;
+    const flightLanding = r.flying
+      ? 1 - T.MathUtils.smoothstep(r.flightEnd - r.distance, 0, 9)
+      : 0;
     const landing = r.airborne && r.velocity < 0;
     const squash = r.stumble / 36;
     const side = -Math.max(-1, Math.min(1, (r.slavikX - 0.35) * 3));
@@ -147,16 +155,14 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
     const slide = depth * depth * (3 - 2 * depth);
     dog.place(
       ready ? offset : bath?.dogX ?? x,
-      ready ? 0 : bath?.dogY ?? (carry ? 1.09 : r.y),
+      ready ? 0 : bath?.dogY ?? (r.y + cradle * (1.09 - slide * 0.56)),
       ready ? (mobile ? 2.85 : 2.05) : bath?.dogZ ?? 0,
       ready
         ? -0.54
         : caught
           ? (idle ? 0.2 : Math.PI)
-          : carry
-            ? 1.57
-            : Math.PI + (r.x - r.lane) * 0.25 + slide * 0.41,
-      ready ? 1.42 : carry ? 0.78 : 1,
+          : T.MathUtils.lerp(Math.PI + (r.x - r.lane) * 0.25 + slide * 0.41, 1.57, cradle),
+      ready ? 1.42 : 1 - 0.22 * cradle,
     );
     const j = dog.joints;
     if (j.spine) {
@@ -170,7 +176,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
       j.head.rotation.y = -0.37 * slide;
       j.tail.rotation.x = -0.46 * slide;
       j.spine.rotation.x = r.flying
-        ? -0.08
+        ? -0.08 + flightLanding * 0.30
         : r.airborne
           ? landing
             ? 0.23
@@ -198,7 +204,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
           leg.rotation.order = "YXZ";
           leg.rotation.y = s * f * (f < 0 ? 0.56 : 0.23) * slide;
           leg.rotation.x = r.flying
-            ? -1.18 * f
+            ? (-1.18 + flightLanding * 1.12) * f
             : slide
               ? (0.63 * swing - 0.35 * f * flex) * (1 - slide) -
                 1.16 * f * slide
@@ -219,7 +225,7 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
       ready ? (mobile ? 0.04 : -0.06) : bath?.guideZ ?? (gap + 0.24),
       ready ? 0.42 : bath ? (bath.walking ? Math.PI : -0.15) : Math.PI,
       ready ? 1.19 : caught ? 0.97 : 0.78,
-      !carry && (caught || gap <= 8),
+      caught || gap <= 8,
     );
     human(chaser, time * 1.61, bath ? bath.walking : !idle && !chore,
       chore || bath && !bath.walking ? 1 : 0);
@@ -237,14 +243,31 @@ export function actors(scene: T.Scene, onLoad: (model: T.Group) => void) {
         1.31 + 0.1 * Math.sin(time * 5), gap - 0.04);
       fish.rotation.set(time * 0.23, 0.25, 0.15);
     }
+    const stop = r.anyaStop;
+    const stopDistance = stop ? r.distance - stop.at : Infinity;
+    const lingering = stop && stopDistance >= 0 && stopDistance < 9 &&
+      (r.anyaZ === stopDistance || r.anyaZ <= -65);
+    const turn = lingering ? T.MathUtils.smoothstep(stopDistance, 0, 5) : 0;
+    const pickupTurn = carry ? T.MathUtils.smoothstep(anya.encounter.durationSeconds - carrying, 0, 0.26) : 0;
+    const guideLane = lingering ? stop.lane * laneWidth : r.anyaLane * laneWidth;
+    const stepAside = lingering ? (stop.lane < 0 ? -1 : 1) * turn * 0.74 : 0;
     helper.place(
-      ready ? offset + 1.85 : carry ? x : r.anyaLane * laneWidth,
-      0,
-      ready ? (mobile ? 0.04 : -0.06) : carry ? 0.46 : r.anyaZ,
-      ready ? -0.39 : carry ? Math.PI : 0,
+      ready ? offset + 1.85 : carry ? x : guideLane + stepAside,
+      carry ? r.y : 0,
+      ready ? (mobile ? 0.04 : -0.06) : carry ? 0.46 : lingering ? stopDistance : r.anyaZ,
+      ready ? -0.39 : carry ? Math.PI * pickupTurn : turn * 0.8,
       ready ? 1.15 : 1,
-      !caught && (ready || carry || r.anyaZ > -55),
+      !caught && (ready || carry || !!lingering || r.anyaZ > -65 && r.anyaZ < 1),
     );
-    human(helper, time * 1.6, carry, carry ? -1.05 : 0, !carry);
+    human(helper, time * 1.6, carry && !r.airborne && slide < 0.3, carry ? 1 : 0, !carry);
+    const hj = helper.joints;
+    if (carry && hj.body) {
+      hj.body.position.y -= 0.54 * slide;
+      hj.body.rotation.x += 0.58 * slide - (r.airborne ? 0.13 : 0);
+      for (const side of [-1, 1]) {
+        hj["leg" + side].rotation.x -= 0.55 * slide + (r.airborne ? 0.49 : 0);
+        hj["shin" + side].rotation.x += 1.1 * slide + (r.airborne ? 0.74 : 0);
+      }
+    }
   };
 }

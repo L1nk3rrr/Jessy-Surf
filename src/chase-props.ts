@@ -112,7 +112,8 @@ export function chaseProps(scene: T.Scene) {
     if (run.phase === "caught") return;
     for (const event of run.events) {
       const z = run.distance - event.at;
-      if (event.skipped || z < -60 || z > 7 || (event.resolved && event.kind !== "salo" && event.kind !== "scooter"))
+      if (z < -60 || z > 7 ||
+          (event.resolved && !event.skipped && event.kind !== "salo" && event.kind !== "scooter"))
         continue;
       const prop = props[event.kind];
       if (prop.visible) continue;
@@ -122,7 +123,7 @@ export function chaseProps(scene: T.Scene) {
       if (prop === fish || prop === ball) prop.position.y = 0.9 + bob;
       tray.position.y = 0.9 + bob;
       tray.rotation.y = run.elapsed * 1.4;
-      tray.visible = !event.resolved;
+      tray.visible = !event.resolved || !!event.skipped;
       if (prop === fish || prop === ball) prop.rotation.y = run.elapsed * 2.4;
     }
     const cleanAge = 4 - run.cleanup * step;

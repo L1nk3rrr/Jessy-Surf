@@ -2,7 +2,7 @@ import { shop } from "./shop";
 import { gameAudio } from "./audio";
 import { Soundtrack } from "./soundtrack";
 import { wordReward } from "./word";
-import { isWall, seeded } from "./course";
+import { seeded } from "./course";
 import { record } from "./record";
 import { createScene } from "./scene";
 import { Run, step, type Action } from "./game";
@@ -78,7 +78,7 @@ function update() {
     if (phase === "ready")
       mudHint.textContent =
         practice === "anya"
-          ? "Свайпай вбік або натискай ← →"
+          ? "Зустрінь Аню на її смузі. Стрибай ↑ або ковзай ↓."
           : "Синя планка — ковзай ↓ · Колода — стрибай ↑";
   }
   if (phase === "caught")
@@ -99,7 +99,7 @@ function update() {
   title.textContent = {
     ready:
       practice === "anya"
-        ? "Слалом з Анею"
+        ? "Тренування з Анею"
         : practice
           ? "Старт з 5 км"
           : "Втікай, Джессі!",
@@ -220,6 +220,7 @@ function frame(now: number) {
   view.mud(run);
   view.updateWater(run, washAge);
   view.chase(run);
+  view.boostMarkers(run);
   view.bonus(run);
   const hunt = run.hunt;
   if (word.dataset.progress !== hunt.word + hunt.count) {
@@ -251,7 +252,7 @@ function frame(now: number) {
   }
   view.draw(
     run.distance, run.x, run.visibleRows,
-    run.phase === "caught" ? 0 : run.flying ? run.y : run.groundHeight, run.y,
+    run.phase === "caught" ? 0 : run.flying || run.carry ? run.y : run.groundHeight, run.y,
     run.points, run.elapsed, run.phase === "caught",
   );
   const info = hint(run);
@@ -281,26 +282,11 @@ function hint(r: Run) {
   }
   if (r.fright && r.shieldBreak) return "Дуля! Щит поглинув удар!";
   if (r.fright) return "Дуля відкинула! Славік поруч!";
-  if (r.shieldBreak && !r.carry) return "Щит поглинув удар!";
-  if (r.carry) {
-    const next = r.sprint.find(
-      (row) => !row.skipped && row.at > r.distance - 1.2,
-    );
-    const lane = next
-      ? [-1, 0, 1].find((l) => !next.items.some((item) => item.lane === l))
-      : undefined;
-    return (
-      (r.shieldBreak ? "Щит!  " : r.danger ? "Обережно!  " : "Аня • ×1,5  ") +
-      (lane === undefined
-        ? ""
-        : lane === r.lane
-          ? "Прямо"
-          : lane < r.lane
-            ? "← Ліворуч"
-            : "Праворуч →")
-    );
-  }
-  if (r.flying) return "Політ • збирай 💩";
+  if (r.shieldBreak) return "Щит поглинув удар!";
+  if (r.flying)
+    return r.flightEnd - r.distance < 15
+      ? "Посадка • обери вільну смугу"
+      : "Політ • змінюй смуги й збирай 💩";
   const warning = r.monsterWarning;
   if (warning) return warning;
   if (
@@ -315,32 +301,25 @@ function hint(r: Run) {
   )
     return "Візок! Зміни смугу";
   if (r.slow) return "Вода • швидкість −40%";
-  if (r.anyaZ > -50)
-    return "Аня • " + ["ліворуч", "по центру", "праворуч"][r.anyaLane + 1];
-  if (r.splash && r.shielded) return "Брудна Джессі!";
   if (
-    r.rows.some(
-      (row) =>
-        isWall(row) &&
-        !row.skipped &&
-        !row.launched &&
-        row.at - r.distance < 36 &&
-        row.at > r.distance,
-    )
-  )
-    return "Кісточка дає політ!";
-  if (
-    r.distance < 1600 &&
     r.rows.some(
       (row) =>
         !row.skipped &&
         row.at - r.distance > 0 &&
         row.at - r.distance < 22 &&
         !row.section &&
-        row.items.every((i) => i.kind === "beam"),
+        row.items.some((i) => i.kind === "beam" && i.lane === r.lane),
     )
   )
     return "↓ Ковзай під планкою";
+  if (r.carry) return "Аня • ×1,5 • ↑ стрибок · ↓ ковзання";
+  const sides = ["ліворуч", "по центру", "праворуч"];
+  const bone = r.bones.find(({ at, used }) => !used && at >= r.distance && at - r.distance < 40);
+  if (bone && (r.anyaZ <= -50 || r.anyaZ >= 0 || bone.at - r.distance <= -r.anyaZ))
+    return "Кісточка " + sides[bone.lane + 1] + " • політ";
+  if (r.anyaZ > -50 && r.anyaZ < 0)
+    return "Аня " + sides[r.anyaLane + 1] + " • прискорення";
+  if (r.splash && r.shielded) return "Брудна Джессі!";
   if (r.ballBoost) return "М’яч • захист і швидкість " + Math.ceil(r.ballBoost * step) + " с";
   if (r.cleanup) return "Славік прибирає";
   if (r.fishPause) return r.fishPause * step > 9 ? "Славік їсть сушену рибу" : "Славік відстав";

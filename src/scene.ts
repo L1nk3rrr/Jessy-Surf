@@ -7,16 +7,14 @@ import { valley, timber } from "./valley";
 import { actors } from "./actors";
 import { mudEffects } from "./mud";
 import { chaseProps } from "./chase-props";
+import { bonusMarkers } from "./boost-markers";
 import {
   cartShift,
   pondLane,
-  isWall,
-  approachBone,
   bounds,
   boardwalkHeight,
   patterns,
   createCourse,
-  sprintRows,
   laneWidth,
   type Row,
 } from "./course";
@@ -78,39 +76,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     color: 0x829e27,
     vertexColors: true,
     flatShading: true,
-  });
-  const ivory = new T.MeshStandardMaterial({
-    color: 0xfff8d7,
-    emissive: 0x754515,
-  });
-  const bone = new T.Group();
-  const shaft = new T.Mesh(
-    new T.CylinderGeometry(0.104, 0.104, 0.85, 12),
-    ivory,
-  );
-  shaft.rotation.z = Math.PI / 2;
-  bone.add(shaft);
-  for (const x of [-0.42, 0.42])
-    for (const y of [-0.1, 0.1]) {
-      const tip = new T.Mesh(new T.SphereGeometry(0.154, 10, 8), ivory);
-      tip.position.set(x, y, 0);
-      bone.add(tip);
-    }
-  const glow = new T.Mesh(
-    new T.TorusGeometry(0.74, 0.04, 6, 36),
-    new T.MeshBasicMaterial({ color: 0xffda49 }),
-  );
-  bone.add(glow);
-  const gates = [...createCourse(), ...sprintRows()].map(() => {
-    const gate = new T.Group();
-    for (const lane of [-1, 0, 1]) {
-      const b = bone.clone();
-      b.position.set(lane * laneWidth, 1.05, 0);
-      b.rotation.z = 0.38;
-      gate.add(b);
-    }
-    scene.add(gate);
-    return gate;
   });
   const { pond, update: updateWater } = water(scene);
   const troll = monster();
@@ -252,17 +217,6 @@ export function createScene(canvas: HTMLCanvasElement) {
         group.add(m);
         continue;
       }
-      if (kind === "wall") {
-        if (lane === 0)
-          for (let k = 0; k < 4; k++) {
-            const log = new T.Mesh(wood, [bark, ends, ends]);
-            log.scale.set(7.5, 0.69, 0.78);
-            log.position.y = 0.35 + k * 0.65;
-            log.castShadow = log.receiveShadow = true;
-            group.add(log);
-          }
-        continue;
-      }
       const shape =
         kind === "log"
           ? new T.Mesh(wood, [bark, ends, ends])
@@ -285,7 +239,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     return group;
   });
   // One render slot per live row. Templates share geometry and materials.
-  const obstacles = [...createCourse(), ...sprintRows()].map((_, i) => {
+  const obstacles = createCourse().map((_, i) => {
     const mesh = templates[i].clone();
     scene.add(mesh);
     return { mesh, index: i };
@@ -310,13 +264,18 @@ export function createScene(canvas: HTMLCanvasElement) {
     bonus: bonus(scene),
     mud: mudEffects(scene),
     chase: chaseProps(scene),
+    boostMarkers: bonusMarkers(scene),
     updateWater,
     draw(distance: number, lane: number, rows: Row[], lift: number, feet: number,
       score: number, elapsed: number, washing: boolean) {
       for (const material of deckMaterials.values()) material.opacity = 1;
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i],
-          slot = obstacles[i];
+      for (let i = 0; i < obstacles.length; i++) {
+        const row = rows[i];
+        const slot = obstacles[i];
+        if (!row) {
+          slot.mesh.visible = false;
+          continue;
+        }
         if (slot.index !== row.pattern) {
           scene.remove(slot.mesh);
           slot.mesh = templates[row.pattern].clone();
@@ -325,13 +284,6 @@ export function createScene(canvas: HTMLCanvasElement) {
         }
         const group = slot.mesh;
         const z = distance - row.at;
-        gates[i].visible =
-          !washing && isWall(row) && !row.skipped && !row.launched && z > -70 && z < 0;
-        gates[i].position.set(
-          0,
-          0.1 * Math.sin(distance * 0.72),
-          z + approachBone,
-        );
         group.visible = !washing && !row.skipped && z > -65 && z < (row.section?.end ?? 0) + 5;
         group.position.z = z;
         const section = row.section;

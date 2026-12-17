@@ -1,5 +1,5 @@
 import * as T from "three";
-import { altitude, isWall, laneWidth, snackHeight, treats } from "./course";
+import { boneHeight, boneTrail, laneWidth, snackHeight, treats, type Bone } from "./course";
 import type { Run } from "./game";
 
 // One shared atlas for the coin replacements, including the gold rim.
@@ -39,6 +39,14 @@ export function bonus(scene: T.Scene) {
     scene.add(sprite);
     return sprite;
   });
+  const flightPool = Array.from({ length: 21 }, () => {
+    const sprite = new T.Sprite(icon);
+    sprite.scale.setScalar(0.9);
+    scene.add(sprite);
+    return sprite;
+  });
+  let activeBone: Bone | undefined;
+  let flightTrail: ReturnType<typeof boneTrail> = [];
   // Camera-facing half rainbow. No lower arc or rotating halo around Jessie.
   const canvas = document.createElement("canvas");
   canvas.width = 320;
@@ -83,6 +91,7 @@ export function bonus(scene: T.Scene) {
     if (run.phase === "caught") {
       badge.visible = rainbow.visible = false;
       for (const sprite of pool) sprite.visible = false;
+      for (const sprite of flightPool) sprite.visible = false;
       return;
     }
     const { at, lane, letter } = run.hunt;
@@ -102,13 +111,11 @@ export function bonus(scene: T.Scene) {
       const trail = treats(row);
       for (let i = 0; i < trail.length; i++) {
         const z = run.distance - row.at - trail[i].offset;
-        if (z < -52 || z > 4 || row.eaten & (1 << i)) continue;
+        if (used >= pool.length || z < -52 || z > 4 || row.eaten & (1 << i)) continue;
         const sprite = pool[used++];
         sprite.visible = true;
-        sprite.scale.setScalar(isWall(row) ? 0.9 : 0.82);
-        const height = isWall(row)
-          ? altitude + 0.85
-          : 0.51 + snackHeight(row, trail[i].offset);
+        sprite.scale.setScalar(0.82);
+        const height = 0.51 + snackHeight(row, trail[i].offset);
         sprite.position.set(
           trail[i].lane * laneWidth,
           height + 0.11 * Math.sin(run.distance + i),
@@ -117,10 +124,24 @@ export function bonus(scene: T.Scene) {
       }
     }
     for (let i = used; i < pool.length; i++) pool[i].visible = false;
+    if (run.activeBone !== activeBone) {
+      activeBone = run.activeBone;
+      flightTrail = activeBone ? boneTrail(activeBone) : [];
+    }
+    for (let i = 0; i < flightPool.length; i++) {
+      const sprite = flightPool[i], treat = flightTrail[i];
+      sprite.visible = false;
+      if (!activeBone || !treat || activeBone.eaten & (1 << i)) continue;
+      const { at, lane } = treat;
+      const z = run.distance - at;
+      sprite.visible = z >= -52 && z <= 4;
+      if (sprite.visible)
+        sprite.position.set(lane * laneWidth, boneHeight(activeBone, at) + 0.45, z);
+    }
     rainbow.visible = run.rainbow > 0;
     rainbow.position.set(
       run.x * laneWidth + 1.08,
-      run.y + 1.56 + (run.carry ? 1.09 : 0) - run.slideDepth * 0.25,
+      run.y + 1.56 + (run.carry ? 0.75 : 0) - run.slideDepth * 0.25,
       0.65,
     );
   };
