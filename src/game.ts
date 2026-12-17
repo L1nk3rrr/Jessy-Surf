@@ -313,6 +313,7 @@ export class Run {
           ((this.flying || this.carry) && gap < 25) ||
           this.rows.some((row) => row.launched && event.at < row.at + descent + 24 && event.at >= row.at - approachBone)) {
         event.resolved = true;
+        event.skipped = true;
         continue;
       }
       if (event.kind === "scooter" && gap <= scooterNotice) {

@@ -6,6 +6,7 @@ export type ChaseEvent = {
   at: number;
   lane: Lane;
   resolved: boolean;
+  skipped?: boolean;
   targetLane?: number;
 };
 
