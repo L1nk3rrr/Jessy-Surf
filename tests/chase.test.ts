@@ -10,7 +10,6 @@ function openRun() {
   run.rows.length = 0;
   run.patches.length = 0;
   run.events.length = 0;
-  run.wait = Infinity;
   return run;
 }
 

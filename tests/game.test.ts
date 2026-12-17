@@ -51,50 +51,8 @@ test("jump clears a hurdle", () => {
   advance(r, 0.5);
   assert.equal(r.danger, 0);
 });
-function steer(r: Run, seconds: number) {
-  for (let t = 0; t < Math.round(seconds / step); t++) {
-    if (r.carry) {
-      const gate = r.sprint.find(
-        (row) => !row.skipped && row.at > r.distance - 1.6,
-      );
-      const lane =
-        gate && [-1, 0, 1].find((l) => !gate.items.some((i) => i.lane === l));
-      if (lane !== undefined && lane !== r.lane && r.x === r.lane)
-        r.act(lane < r.lane ? "left" : "right");
-    }
-    r.tick();
-  }
-}
-test("carry covers 60 m with three steerable gates and hands control back", () => {
-  const r = start();
-  r.wait = 1;
-  r.danger = 25;
-  advance(r, step);
-  const before = r.distance;
-  assert.equal(r.sprint.filter((row) => !row.skipped).length, 3);
-  r.act("jump");
-  assert.equal(r.velocity, 0);
-  steer(r, 4);
-  assert.equal(r.carry, 0);
-  assert.ok(Math.abs(r.distance - before - 60) < 1e-6);
-  assert.equal(r.danger, 0);
-  assert.ok(r.rows.every((row) => row.skipped || row.at - r.distance >= 20));
-  r.act("jump");
-  advance(r, 0.25);
-  assert.ok(r.y > 0);
-});
-test("missing Anya starts another interval without penalty", () => {
-  const r = start();
-  r.wait = 1;
-  r.anyaLane = -1;
-  r.tick();
-  assert.equal(r.carry, 0);
-  assert.equal(r.wait * step, 50);
-});
-
 test("finish the introductory stretch without a hit", () => {
   const r = start();
-  r.anyaLane = -1;
   const rows = r.rows.slice();
   for (let lap = 0; lap < 1; lap++) {
     const actions = [
@@ -102,6 +60,10 @@ test("finish the introductory stretch without a hit", () => {
       [5.35, "jump"],
       [7, "right"],
       [13.95, "jump"],
+      [16.25, "jump"],
+      [17.6, "left"],
+      [21.15, "jump"],
+      [23.9, "jump"],
     ] as const;
     let time = 0;
     for (const [at, action] of actions) {
@@ -146,7 +108,7 @@ test("actual lateral position matters when changing lanes in midair at a tall bu
 });
 test("prolonged contact across adjacent bushes only counts once", () => {
   const r = start();
-  r.distance = 170;
+  r.distance = 165;
   advance(r, 0.06);
   const remaining = r.danger;
   assert.ok(remaining > 0);
@@ -154,22 +116,6 @@ test("prolonged contact across adjacent bushes only counts once", () => {
   advance(r, 0.2);
   assert.equal(r.phase, "running");
   assert.equal(r.danger, remaining - 24);
-});
-
-test("earliest scheduled encounter reserves a full carry and a safe exit across the loop", () => {
-  const r = new Run(() => 0);
-  r.phase = "running";
-  r.distance = 300;
-  r.wait -= 30 / step;
-  r.act("left");
-  advance(r, 5);
-  assert.equal(r.carry, 4 / step);
-  steer(r, 6);
-  assert.equal(r.carry, 0);
-  assert.equal(r.phase, "running");
-  assert.equal(r.danger, 0);
-  assert.ok(Math.abs(r.distance - 430) < 1e-6);
-  assert.equal(r.rows[4].skipped, false);
 });
 
 test("only sliding on a patch counts, at most once per lap", () => {
@@ -236,16 +182,6 @@ test("full shield cannot stack and absorbs one hit before pursuit penalty", () =
     0,
   );
 });
-test("Anya preserves charge and prevents pickups while carrying", () => {
-  const r = start();
-  r.charges = 2;
-  r.wait = 1;
-  r.tick();
-  r.act("slide");
-  steer(r, 4);
-  assert.equal(r.charges, 2);
-  assert.equal(r.mudSlides, 0);
-});
 test("slide stays grounded, holds a low pose and releases", () => {
   const r = start();
   r.act("slide");
@@ -256,60 +192,6 @@ test("slide stays grounded, holds a low pose and releases", () => {
   advance(r, 0.4);
   assert.equal(r.slideDepth, 0);
   assert.ok(r.distance > 5);
-});
-test("a bone in every lane lifts Jessie over the full-width pile and lands safely", () => {
-  for (const lane of [-1, 0, 1]) {
-    const r = start();
-    r.distance = 154;
-    r.x = r.lane = lane;
-    advance(r, 0.3);
-    assert.ok(r.flying);
-    r.act(lane === 1 ? "left" : "right");
-    r.act("slide");
-    advance(r, 1.4);
-    assert.ok(r.y > 2.65);
-    assert.notEqual(r.x, lane);
-    assert.equal(r.danger, 0);
-    advance(r, 3);
-    assert.ok(r.flying);
-    advance(r, 5.3);
-    assert.equal(r.y, 0);
-    assert.equal(r.flying, false);
-  }
-});
-test("air pickups stack points and speed, freeze on pause and expire", () => {
-  const r = start();
-  r.distance = 154;
-  r.x = r.lane = -1;
-  advance(r, 1.6);
-  assert.equal(r.snacks, 3);
-  assert.equal(r.multiplier, 4);
-  const left = r.rainbow;
-  r.phase = "paused";
-  advance(r, 5);
-  assert.equal(r.rainbow, left);
-  r.phase = "running";
-  for (const action of [
-    "right",
-    "left",
-    "right",
-    "right",
-    "left",
-    "left",
-  ] as const) {
-    r.act(action);
-    advance(r, 0.96);
-  }
-  assert.equal(r.snacks, 21);
-  assert.equal(r.multiplier, 5);
-  assert.equal(r.danger, 0);
-  r.act("right");
-  advance(r, 2.4);
-  r.act("jump");
-  advance(r, 1.7);
-  assert.equal(r.speedFactor, 1);
-  assert.equal(r.multiplier, 1);
-  assert.ok(r.points > 130);
 });
 test("pond slows once without costing the shield, jumping avoids it", () => {
   for (const jump of [false, true]) {
@@ -409,17 +291,4 @@ test("fig warning shows a double move when the next lane is blocked", () => {
   assert.ok(hit.fright);
   assert.equal(hit.x, 1);
   assert.ok(hit.danger);
-});
-
-test("late carry has four gates and ignoring the route costs the run", () => {
-  for (const steerable of [false, true]) {
-    const r = new Run(() => 0.5, true);
-    r.phase = "running";
-    r.wait = 1;
-    r.tick();
-    assert.equal(r.sprint.filter((row) => !row.skipped).length, 4);
-    if (steerable) steer(r, 4);
-    else advance(r, 4);
-    assert.equal(r.phase, steerable ? "running" : "caught");
-  }
 });

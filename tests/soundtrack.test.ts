@@ -31,13 +31,16 @@ test("flight has wind, pitched pickups and no grounded steps until landing", () 
   const { r, log, advance } = setup();
   r.distance = 155;
   r.lane = r.x = -1;
+  r.rows.length = 0;
+  r.patches.length = 0;
+  r.bones.push({ at: 155.6, lane: -1, end: 250, used: false, eaten: 0 });
   advance(6);
   assert.equal(log.filter((c) => c === "flight").length, 1);
   assert.ok(log.filter((c) => c === "wind").length > 1);
   assert.equal(log.filter((c) => c === "snack").length, r.snacks);
   assert.ok(r.snacks >= 6);
-  assert.ok(!log.some((c) => c.startsWith("paw")));
-  advance(3.9);
+  assert.ok(!log.slice(log.indexOf("flight")).some((c) => c.startsWith("paw")));
+  advance(4.5);
   assert.equal(log.filter((c) => c === "land").length, 1);
 });
 test("sound edges do not repeat while paused or during a slide", () => {
@@ -66,14 +69,10 @@ test("monster warning precedes fear and shield break", () => {
 });
 test("Anya takes over footsteps and hands control back", () => {
   const { r, log, advance } = setup();
-  r.wait = 1;
-  advance(0.2);
-  r.act("left");
-  advance(1);
-  r.act("right");
-  advance(1.1);
-  r.act("right");
-  advance(1.65);
+  r.rows.length = 0;
+  r.patches.length = 0;
+  Object.assign(r, { plannedAnya: { at: 0.6, lane: 0 } });
+  advance(3.95);
   assert.ok(log.includes("anya") && log.includes("shoe"));
   assert.ok(!log.some((c) => c.startsWith("paw")));
   advance(0.5);

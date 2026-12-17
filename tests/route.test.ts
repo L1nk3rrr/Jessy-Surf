@@ -46,7 +46,7 @@ test("late fence entry hits once, while flight and shields retain precedence", (
   for (const protection of ["none", "shield", "flight"]) {
     const { run, row } = fixture(108, 0);
     if (protection === "shield") run.charges = 3;
-    if (protection === "flight") run.flightEnd = 160;
+    if (protection === "flight") run.activeBone = { at: 92, end: 160, lane: 0, used: true, eaten: 0 };
     run.act("left");
     advance(run, 0.6);
     assert.equal(run.phase, "running");
@@ -172,15 +172,15 @@ test("a deck jump lands on the deck and lateral departure falls to the trail", (
   assert.equal(run.y, 0);
 });
 
-test("carry and flight skip the boardwalk without paying its deck rewards", () => {
+test("Anya follows the boardwalk ramps and flight leaves the deck available", () => {
   for (const mode of ["carry", "flight"]) {
-    const { run, row } = boardwalk(90, -1);
+    const { run, row, section } = boardwalk(85, -1);
     if (mode === "carry") run.carry = Math.round(2 / step);
-    else run.flightEnd = 180;
-    advance(run, 1.3);
-    assert.equal(run.snacks, 0);
-    assert.equal(run.groundHeight, 0);
+    else run.activeBone = { at: 70, end: 180, lane: -1, used: true, eaten: 0 };
+    advance(run, 1.25);
+    assert.equal(run.snacks, mode === "carry" ? treats(row).length : 0);
+    assert.equal(run.groundHeight, mode === "carry" ? section.height : 0);
     assert.equal(run.danger, 0);
-    if (mode === "flight") assert.equal(row.skipped, true);
+    assert.equal(row.skipped, false);
   }
 });

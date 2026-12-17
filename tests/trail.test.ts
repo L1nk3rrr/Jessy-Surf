@@ -10,11 +10,12 @@ import {
   patterns,
   tier,
   isWall,
+  fastest,
   type Row,
 } from "../src/course.ts";
 import { Run, step } from "../src/game.ts";
 
-test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
+test("1,000 seeds keep routes open through 10 km at maximum Anya speed", () => {
   for (let seed = 0; seed < 1000; seed++) {
     const random = seeded(seed),
       trail = new Trail(),
@@ -25,7 +26,7 @@ test("1,000 seeds keep routes open through 10 km even at 20 m/s", () => {
       const before = trail.last;
       trail.next(row, random);
       const time =
-        (row.at + (row.section?.start ?? 0) - before - previousEnd - 2) / 20;
+        (row.at + (row.section?.start ?? 0) - before - previousEnd - 2) / fastest;
       for (const lane of lanes) {
         assert.ok(
           exits(row, [lane], time).length,
@@ -47,28 +48,17 @@ function replay(seed: number, boost: boolean) {
   const pool = new Set([...r.rows, ...r.patches]);
   const seen = new Map<number, string>();
   let fiveAt = 0;
+  let approachingAnya = false;
+  let anyaTaken = 0;
+  let anyaMissed = 0;
+  let boneTaken = 0;
+  let boneMissed = 0;
   let target: Row | undefined,
     lane = 0,
     reactAt = 0,
     sent = false;
   for (let t = 0; t < 1200 / step && r.distance < 10500; t++) {
     if (boost) r.rainbow = 100;
-    if (r.carry) {
-      const gate = r.sprint.find(
-        (row) => !row.skipped && row.at > r.distance + 2,
-      );
-      if (
-        gate &&
-        gate.at - r.distance < r.pace * 1.5 * 0.52 &&
-        r.x === r.lane
-      ) {
-        const lane = [-1, 0, 1].find(
-          (l) => !gate.items.some((o) => o.lane === l),
-        )!;
-        if (lane !== r.lane) r.act(lane < r.lane ? "left" : "right");
-      }
-      target = undefined;
-    }
     if (
       !target ||
       target.skipped ||
@@ -106,30 +96,49 @@ function replay(seed: number, boost: boolean) {
       (event) => !event.resolved && event.at - r.distance < 10 &&
         (event.kind === "salo" || event.kind === "scooter" && event.targetLane !== undefined),
     );
-    if (event && !r.carry && !r.flying) {
+    if (event && !r.flying && (!target || target.at > event.at)) {
       const dodgeLane = event.kind === "salo" || event.targetLane !== 0 ? 0 : -1;
       if (r.lane !== dodgeLane && r.x === r.lane)
         r.act(dodgeLane < r.lane ? "left" : "right");
-    } else if (target && t >= reactAt && !r.carry && !r.flying) {
+    } else if (target && t >= reactAt && !r.flying) {
       if (r.lane !== lane && r.x === r.lane)
         r.act(lane < r.lane ? "left" : "right");
       const kind = target.items.find((o) => o.lane === lane)?.kind;
       if (
         !sent &&
         kind &&
-        (target.at - r.distance) / (r.pace * r.speedFactor) <
+        (target.at - r.distance) / (r.pace * (r.carry ? 1.5 : r.speedFactor)) <
           (kind === "beam" ? 0.26 : 0.35)
       ) {
-        r.act(kind === "beam" ? "slide" : "jump");
-        sent = true;
+        if (kind === "beam") {
+          if (r.velocity > -12 && !r.sliding) r.act("slide");
+          sent = r.sliding > 0;
+        } else if (!r.airborne && !r.sliding) {
+          r.act("jump");
+          sent = r.velocity > 0;
+        }
       }
     }
+    const carry = r.carry;
+    if (r.anyaZ < 0 && r.anyaZ > -2) approachingAnya = true;
+    const bone = r.bones.find((bone) => !bone.used);
     r.tick();
+    if (!carry && r.carry) {
+      anyaTaken++;
+      approachingAnya = false;
+    } else if (approachingAnya && r.anyaZ > 0.6) {
+      anyaMissed++;
+      approachingAnya = false;
+    }
+    if (bone?.used) {
+      if (r.activeBone === bone) boneTaken++;
+      else boneMissed++;
+    }
     for (const candidate of r.events)
       if (!candidate.resolved && candidate.at - r.distance < 10)
         seen.set(candidate.at, candidate.kind);
     if (!fiveAt && r.salo === 5) fiveAt = Math.floor(r.distance);
-    if (r.distance >= 5000 && r.distance <= 10000 && !r.carry && !r.flying)
+    if (r.distance >= 5000 && r.distance <= 10000 && !r.flying)
       for (const patch of r.patches)
         if (!patch.skipped && Math.abs(patch.at - r.distance) < 0.2)
           lateMud.add(patch.at);
@@ -146,7 +155,7 @@ function replay(seed: number, boost: boolean) {
           " y " +
           r.y +
           " " +
-          JSON.stringify({ target, event, events: r.events.slice(0, 3) }),
+          JSON.stringify({ target, event, events: r.events.slice(0, 3), carry: r.carry, sliding: r.sliding, sent, nearby: r.rows.filter((row) => Math.abs(row.at - r.distance) < 30) }),
       );
   }
   assert.ok(lateMud.size >= 3, "Reserve mud for a late shield");
@@ -161,18 +170,20 @@ function replay(seed: number, boost: boolean) {
   for (const [kind, count] of Object.entries(counts)) {
     assert.ok(count >= 2, "Generated " + kind + " opportunities");
   }
-  return { fiveAt, ...counts };
+  return { fiveAt, anyaTaken, anyaMissed, boneTaken, boneMissed, ...counts };
 }
 test("real input replay beyond 10 km with and without continuous rainbow", () => {
   const results = [];
   for (let seed = 0; seed < 32; seed++)
     for (const boost of [false, true]) results.push(replay(seed, boost));
+  for (const key of ["anyaTaken", "anyaMissed", "boneTaken", "boneMissed"])
+    assert.ok(results.some((result) => result[key] >= 2), "Seeded route exercised " + key);
   if (process.env.CHASE_QA_STATS)
-    for (const key of ["fiveAt", "scooter", "salo", "ball", "fish"])
+    for (const key of ["fiveAt", "scooter", "salo", "ball", "fish", "anyaTaken", "anyaMissed", "boneTaken", "boneMissed"])
       console.info(key, Math.min(...results.map((r) => r[key])), Math.max(...results.map((r) => r[key])));
 
 });
-test("late sections are denser, varied and reserve takeoff and landing space", () => {
+test("late sections are denser and varied without full-width walls", () => {
   const trail = new Trail(),
     random = seeded(81),
     row = createCourse()[0];
@@ -181,12 +192,10 @@ test("late sections are denser, varied and reserve takeoff and landing space", (
     count: 0,
     types: new Set<number>(),
   }));
-  let flight = false;
   while (trail.last < 12000) {
     const level = tier(trail.last);
     const gap = trail.next(row, random);
-    if (flight || isWall(row)) assert.ok(gap >= 43);
-    flight = isWall(row);
+    assert.equal(isWall(row), false);
     data[level].count++;
     data[level].length += gap;
     data[level].types.add(row.pattern);
@@ -195,7 +204,8 @@ test("late sections are denser, varied and reserve takeoff and landing space", (
     assert.ok(data[level].types.size >= 12);
     assert.ok(data[level].length / data[level].count < 25);
   }
-  assert.ok(data[0].length / data[0].count > 32);
+  assert.ok(data[0].length / data[0].count < 32);
+  assert.ok(data[0].length / data[0].count > data[6].length / data[6].count);
 });
 test("overhead panels require a timed slide, jumping hits them", () => {
   const gate = patterns.find(

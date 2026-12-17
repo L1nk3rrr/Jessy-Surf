@@ -65,8 +65,6 @@ for (const mobile of [false, true]) {
           row.skipped = true;
         }
         for (const patch of run.patches) patch.at = 1e6;
-        run.wait = Infinity;
-        run.encounterAt = 1e6;
       });
       async function event(kind, lane, offset) {
         await page.evaluate(({ kind, lane, offset }) => {
@@ -97,8 +95,10 @@ for (const mobile of [false, true]) {
       await screenshot("poop-cleanup");
       await advance(4000);
 
+      await patch({ carry: 120 });
       await event("ball", 0, 1.5);
       await advance(125);
+      assert.ok(await read("carry"));
       assert.equal(await page.locator("#ball-action").isVisible(), true);
       await screenshot("ball-offer");
       await click("section button");
@@ -109,6 +109,7 @@ for (const mobile of [false, true]) {
       await advance(0);
       await click("#ball-action");
       await advance(250);
+      assert.ok(await read("carry"));
       assert.ok(await read("ballBoost"));
       await screenshot("ball-launch");
       await advance(7000);

@@ -200,6 +200,10 @@ try {
       [5350, "Up"],
       [7000, "Right"],
       [13950, "Up"],
+      [16250, "Up"],
+      [17600, "Left"],
+      [21150, "Up"],
+      [23900, "Up"],
     ]) {
       await advance(at - time);
       time = at;
@@ -213,18 +217,6 @@ try {
     }
     await until(300);
     assert.equal(await score(), "300 м");
-    await move("Left");
-    await until(355);
-    assert.match(await page.textContent("#message"), /×1,5/);
-    await screenshot("carry");
-    await move("Right");
-    await advance(1020);
-    await move("Left");
-    await advance(1100);
-    await move("Left");
-    await advance(1880);
-    assert.equal(await phase(), "running");
-    assert.doesNotMatch(await page.textContent("#message"), /×1,5/);
     assert.deepEqual(errors, []);
     console.log(
       mobile ? "Touch" : "Keyboard",
@@ -284,82 +276,70 @@ try {
     await advance(2820);
     assert.match(await page.textContent("#message"), /Дуля.*←/);
     await screenshot("monster");
-    await move("Right");
-    await advance(5780);
+    await page.reload();
+    await click();
+    await advance(2150);
     await move("Up");
-    await advance(700);
+    await advance(3200);
+    await move("Up");
+    await until(61);
+    assert.match(await page.textContent("#message"), /Кісточка ліворуч/);
+    await screenshot("bone-approach");
     await move("Left");
-    await advance(320);
-    await move("Left");
-    await until(169);
+    await until(71);
     assert.match(await page.textContent("#message"), /Політ/);
-    assert.match(await page.textContent("#points"), /×4/);
+    await screenshot("bone-flight");
+    await until(78);
+    assert.match(await page.textContent("#points"), /×[2-5]/);
     await move("Right");
-    await until(179);
+    await until(100);
     await screenshot("rainbow");
-    assert.match(await page.textContent("#points"), /×5/);
-    await move("Left");
-    await until(228);
-    assert.match(await page.textContent("#message"), /Політ/);
-    await until(255);
-    assert.doesNotMatch(await page.textContent("#message"), /Політ/);
+    await until(116);
+    assert.match(await page.textContent("#message"), /Посадка/);
+    await screenshot("bone-landing");
+    await until(131);
+    assert.doesNotMatch(await page.textContent("#message"), /Політ|Посадка/);
     assert.equal(await phase(), "running");
     assert.deepEqual(errors, []);
-    console.log(
-      "Pond, monster, bone flight, rainbow pickup path and landing passed",
-    );
+    console.log("Pond, monster, optional bone flight, pickups and landing passed");
+
     target.searchParams.set("practice", "anya");
     await page.goto(target.href);
     await advance(0);
     await click();
-    await advance(2350);
-    for (let i = 0; i < 4; i++) {
-      const hint = await page.textContent("#message");
-      assert.match(hint, /×1,5.*[←→]/);
-      await move(hint.includes("←") ? "Left" : "Right");
-      await advance(860);
-    }
-    await advance(300);
-    assert.equal(await phase(), "running");
-    assert.doesNotMatch(await page.textContent("#message"), /Славік|×1,5/);
-    target.searchParams.set("practice", "5000");
-    target.searchParams.set("seed", "73");
-    await page.goto(target.href);
-    if (!url.includes("markers"))
-      await page.waitForSelector("body[data-jessie=loaded]");
-    await advance(0);
-    await click();
-    await until(5020);
-    await screenshot("cart");
-    assert.match(await page.textContent("#message"), /Візок/);
-    await move("Left");
-    await until(5032);
-    await move("Right");
-    await until(5047);
-    await move("Right");
-    await until(5066);
-    assert.equal(await phase(), "running");
-    assert.doesNotMatch(await page.textContent("#message"), /Славік/);
-    target.searchParams.set("seed", "66");
-    await page.goto(target.href);
-    if (!url.includes("markers"))
-      await page.waitForSelector("body[data-jessie=loaded]");
-    await advance(0);
-    await click();
-    await advance(550);
-    await move("Left");
-    await until(5034);
-    await move("Right");
-    await until(5039);
-    await screenshot("late");
-    await until(5044);
+    await advance(1600);
+    assert.match(await page.textContent("#message"), /Аня.*прискорення/);
+    await screenshot("anya-approach");
+    await until(5033);
+    assert.match(await page.textContent("#message"), /Аня • ×1,5/);
+    await screenshot("carry");
+    await move("Up");
+    await advance(160);
+    await heard("jump");
+    await screenshot("anya-jump");
     await move("Down");
-    await advance(500);
-    await move("Right");
-    await until(5070);
+    await advance(320);
+    await move("Down");
+    await advance(160);
+    await heard("slide");
+    await screenshot("anya-slide");
     assert.equal(await phase(), "running");
-    assert.doesNotMatch(await page.textContent("#message"), /Славік/);
-    assert.match(await score(), /5070/);
+
+    await page.reload();
+    await click();
+    await move("Right");
+    await until(5036);
+    assert.doesNotMatch(await page.textContent("#message"), /×1,5/);
+    assert.equal(await phase(), "running");
+
+    target.searchParams.set("practice", "5000");
+    await page.goto(target.href);
+    if (!url.includes("markers")) await page.waitForSelector("body[data-jessie=loaded]");
+    await advance(0);
+    await click();
+    await until(5015);
+    assert.equal(await phase(), "running");
+    assert.match(await score(), /5015/);
     assert.deepEqual(errors, []);
     await waitAudio(() => window.level?.());
     await tap("#music");

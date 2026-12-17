@@ -34,7 +34,7 @@ function record() {
   let previous;
   let end = Infinity;
   for (let frame = 0; frame < 3600 && run.distance < end; frame++) {
-    const rows = run.carry ? run.sprint : run.rows;
+    const rows = run.rows;
     const target = rows
       .filter((row) => !row.skipped && row.at + (row.section?.end ?? 0) - run.distance >= -1.35)
       .sort((a, b) => a.at - b.at)[0];
@@ -59,7 +59,7 @@ function record() {
       (event) => !event.resolved && event.at - run.distance < 10 &&
         (event.kind === "salo" || event.kind === "scooter" && event.targetLane !== undefined),
     );
-    if (!run.flying && !run.carry && event) {
+    if (!run.flying && event && (!target || target.at > event.at)) {
       const dodgeLane = event.kind === "salo" || event.targetLane !== 0 ? 0 : -1;
       if (dodgeLane !== run.lane && run.x === run.lane)
         apply(dodgeLane < run.lane ? "left" : "right");
@@ -91,7 +91,7 @@ function record() {
       }
     }
 
-    if (encounter && !run.carry && !run.flying) {
+    if (encounter && !run.flying) {
       const { at, section } = encounter;
       if (!found.has(section.kind) && previous !== at && run.distance >= at + section.start - 20) {
         captures.push({ frame, name: section.kind + "-approach", at, distance: run.distance, snacks: run.snacks });
