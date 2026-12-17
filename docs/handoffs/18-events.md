@@ -24,3 +24,11 @@ Run.events exposes the position, lane, and resolution of upcoming encounters.
 The scooter's targetLane is assigned at warning onset. Run.canPoop and
 Run.ballOffer drive the action buttons, with Run.act("poop") and
 Run.act("ball") handling activation. Run.ballLaunch.age is in ticks.
+
+## Valley weather
+
+Every 10,000 points starts a transition that completes over the following
+1,000 points. The cycle moves from clear daylight through rain, dusk, rainy
+night, and dawn. Lighting, fog, and rain opacity follow score. Rain movement
+follows run time and distance, so pause freezes it and a reset restores
+daylight.

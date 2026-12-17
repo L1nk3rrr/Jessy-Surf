@@ -1,5 +1,6 @@
 import * as T from "three";
 import { seeded } from "./course";
+import { valleyWeather } from "./weather";
 
 function surface(w: number, h: number) {
   const canvas = document.createElement("canvas");
@@ -178,7 +179,8 @@ function fir() {
 export function valley(scene: T.Scene, renderer: T.WebGLRenderer) {
   const sky = skyline();
   scene.background = sky;
-  scene.fog = new T.FogExp2(0xd7e2d4, 0.025);
+  const fog = new T.FogExp2(0xd7e2d4, 0.025);
+  scene.fog = fog;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const sun = new T.DirectionalLight(0xffe2b3, 2.4);
@@ -200,12 +202,9 @@ export function valley(scene: T.Scene, renderer: T.WebGLRenderer) {
   sun.shadow.radius = 2;
   const fill = new T.DirectionalLight(0xfff3e7, 0.83);
   fill.position.set(3, 5, 6);
-  scene.add(
-    sun,
-    sun.target,
-    fill,
-    new T.HemisphereLight(0xcfe8ff, 0xe5bc91, 1.56),
-  );
+  const ambient = new T.HemisphereLight(0xcfe8ff, 0xe5bc91, 1.56);
+  scene.add(sun, sun.target, fill, ambient);
+  const drawWeather = valleyWeather(scene, fog, sun, ambient, fill);
   const map = pathMap();
   const ground = new T.Mesh(
     new T.PlaneGeometry(144, 80),
@@ -292,7 +291,8 @@ export function valley(scene: T.Scene, renderer: T.WebGLRenderer) {
       sky.repeat.set(Math.min(1, aspect * height * 0.56), height * 0.82);
       sky.offset.set((1 - sky.repeat.x) / 2, 0.28 - sky.repeat.y / 2);
     },
-    draw(distance: number) {
+    draw(distance: number, score = 0, elapsed = 0) {
+      drawWeather(distance, score, elapsed);
       map.offset.y = (distance % 16) / 16;
       strip.position.z = distance % period;
     },
