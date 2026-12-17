@@ -4,8 +4,8 @@ The seeded recovery routes reserve gaps for encounters using the route's
 existing distances. Encounter placement does not consume any draws from the
 obstacle, mud, or Anya random stream. Scooter gaps extend to 47 metres so
 Jessie gets 25 metres of warning and 18 metres to prepare for the following
-gate. The scooter locks the selected lane once and hits if Jessie is still in
-that lane when it arrives. Armor can absorb the hit.
+gate. At warning onset, Jessie automatically steers into the scooter's lane once.
+Manual steering can then take her out of its path before impact. Armor can absorb the hit.
 
 Salo runs through the center lane with trucks on both sides. Jessie can hold
 five pieces and can spend them on a cleanup distraction while in danger. The

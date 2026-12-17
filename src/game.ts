@@ -316,7 +316,10 @@ export class Run {
         continue;
       }
       if (event.kind === "scooter" && gap <= scooterNotice) {
-        event.targetLane ??= this.lane;
+        if (event.targetLane === undefined) {
+          event.targetLane = event.lane;
+          this.lane = event.lane;
+        }
         if (gap <= 0) {
           event.resolved = true;
           if (Math.abs(event.targetLane - this.x) < 0.6)
